@@ -71,7 +71,7 @@ canvas{display:block;width:100%;height:100%}
 <div id="hud"><div>Vida<div id="bar"><div id="hp"></div></div></div><div id="info" style="text-align:right"></div></div>
 <div id="cross"></div>
 <div id="stick"><div id="knob"></div></div>
-<button id="climb">SUBIR</button><button id="duck">AGACHAR</button><button id="reload">PENTE</button><button id="fire">ATIRAR</button>
+<button id="jump">PULAR</button><button id="climb">SUBIR</button><button id="duck">AGACHAR</button><button id="reload">PENTE</button><button id="fire">ATIRAR</button>
 <button id="rein" aria-label="Reiniciar jogo">↻</button><button id="bots">Bots: ligados</button><button id="gear" aria-label="Configurar controles">⚙</button><div id="cfg"></div>
 <div id="padmsg" style="display:none">🎮 Ligue o controle e aperte qualquer botão</div>
 <div id="menu"><div class="studio">MasterLotus apresenta</div><h1 id="title">Rato Atirador</h1><p id="msg">Os gatos invadiram o porão, e estão armados. Só um rato armado pode dar um jeito nisso.</p>
@@ -102,6 +102,15 @@ canvas{display:block;width:100%;height:100%}
 #wrap.jogando.livre #rein,#wrap.jogando.toque #rein{display:block}
 #bots{display:none;position:fixed;z-index:2;left:calc(14px + env(safe-area-inset-left));top:calc(98px + env(safe-area-inset-top));padding:7px 12px;border-radius:20px;border:1px solid #ffe2a866;background:#0008;color:#f0cf85;font:600 13px system-ui}
 #wrap.jogando.livre #bots,#wrap.jogando.toque #bots{display:block}
+</style>
+<style>
+#wrap #hud{font-size:23px;padding-left:22px;padding-right:22px}#wrap #bar{width:230px;height:18px;border-radius:9px;margin-top:6px}
+#wrap #gear,#wrap #rein{width:56px;height:56px;min-width:56px;font-size:29px;border-radius:50%;top:calc(76px + env(safe-area-inset-top))}
+#wrap #rein{left:calc(80px + env(safe-area-inset-left));width:auto;border-radius:28px}
+#wrap #bots{top:calc(142px + env(safe-area-inset-top));font-size:18px;padding:11px 18px}
+#wrap #jump{display:none;position:fixed;right:calc(20px + env(safe-area-inset-right));bottom:calc(292px + env(safe-area-inset-bottom));width:66px;height:66px;border-radius:50%;border:2px solid #ffe2a866;background:#0007;color:#fff;font:700 12px system-ui;touch-action:none}
+#wrap.land #jump{right:calc(216px + env(safe-area-inset-right));bottom:20px}
+#wrap.jogando.toque #jump{display:block}#wrap.usapad #jump{display:none}
 </style>
 <div id="travamsg" style="display:none;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:6px 14px;border-radius:20px;background:#000b;color:#f0cf85;font:600 13px system-ui;white-space:nowrap;pointer-events:none">Clique na tela para ativar o mouse</div>
 <div id="splash"><svg viewBox="0 0 130 95" fill="none" stroke="#f0cf85" stroke-width="2.5" stroke-linejoin="round">
@@ -364,11 +373,11 @@ function tailSim(dt){const h=heading,n=P.n||[0,0,0],w=P.w||0,bx=-Math.sin(h),bz=
  return tailGeo(sm)}
 tail=tailGeo(TP).build();
 /* ---------- gato atirador ---------- */
-const GATO_H=1.55,CORES=[[[.85,.45,.14],[.97,.86,.68]],[[.34,.35,.38],[.82,.82,.84]],[[.07,.065,.07],[.5,.48,.46]]];
+const GATO_H=1.55,CORES=[[[.16,.22,.32],[.85,.86,.88]],[[.25,.28,.34],[.86,.86,.86]],[[.08,.1,.15],[.75,.77,.8]]];
 const peludo=g=>{for(let i=11;i<g.v.length;i+=STR)g.v[i]=.03;return g.build()};
 const gatos=CORES.map(([c,cl])=>{const molde=f=>{const g=new Geo();f(g);return peludo(g)};
- return {corpo:molde(g=>{g.ell([0,.66,-.02],[.29,.4,.25],c,0,20,16);g.ell([0,.92,0],[.31,.2,.23],c,0,18,12);g.ell([0,.44,-.04],[.27,.22,.25],c,0,18,12);g.ell([0,.68,.1],[.2,.32,.18],cl,0,16,12);g.ell([0,1,.02],[.17,.14,.16],c)}),
-  cabeca:molde(g=>{g.ell([0,1.2,.03],[.29,.25,.25],c,0,22,16);for(const l of [-1,1]){g.ell([l*.17,1.13,.07],[.15,.12,.15],c);g.ell([l*.07,1.11,.24],[.095,.075,.085],cl)}g.ell([0,1.06,.21],[.08,.05,.08],cl)}),
+ return {corpo:molde(g=>{g.ell([0,.76,-.01],[.18,.34,.15],c,0,20,16);g.ell([0,.95,0],[.22,.15,.16],c,0,18,12);g.ell([0,.55,-.02],[.17,.14,.15],c,0,18,12);g.ell([0,.73,.07],[.12,.25,.1],cl,0,16,12);g.ell([0,1.04,.01],[.11,.12,.1],c)}),
+  cabeca:molde(g=>{g.ell([0,1.2,.03],[.29,.25,.25],c,0,22,16);for(const l of [-1,1]){g.ell([l*.15,1.13,.07],[.11,.1,.12],c);g.ell([l*.07,1.11,.24],[.095,.075,.085],cl)}g.ell([0,1.06,.21],[.08,.05,.08],cl)}),
   orelha:molde(g=>g.tube([[0,0,0],[0,.14,0],[0,.27,0]],t=>.12*(1-t)+.004,c,10)),
   seg:molde(g=>g.tube([[0,0,-.04],[0,0,.5],[0,0,1.04]],t=>1-.15*t,c,10)),
   pe:molde(g=>{g.ell([0,0,.06],[.1,.065,.15],cl);for(const k of [-1,0,1])g.ell([k*.055,-.01,.18],[.038,.04,.05],cl)}),
@@ -393,9 +402,9 @@ function moverCorpos(dt){for(const r of corpos){const q=r.queda;q.t-=dt;r.x+=q.v
   q.va+=9*dt;q.a+=q.va*dt;if(q.a>1.5){q.a=1.5;q.va=q.va>1.5?-q.va*.3:0}collide(r,.3);r.anda=0;fisicaGato(r,dt)}corpos=corpos.filter(r=>r.queda.t>0)}
 /* peça esticada entre dois pontos (pernas e cauda) */
 const liga=(base,a,b,raio)=>{const d=sub(b,a),l=Math.hypot(...d)||1;return M(base,T(...a),RY(Math.atan2(d[0],d[2])),RX(-Math.asin(clamp(d[1]/l,-1,1))),S(raio,raio,l))};
-function desenharGato(r){const g=gatos[r.cor],f=r.f||{},q=r.queda,tint=r.hit>0?[3,2,2]:[1,1,1],F={fur:14,spec:.05,gloss:10,tint},pel=g.pelo.map((v,i)=>v*tint[i]),FA={...F,tint:pel};
+function desenharGato(r){const g=gatos[r.cor],f=r.f||{},q=r.queda,tint=r.hit>0?[3,2,2]:[1,1,1],F={fur:9,spec:.05,gloss:10,tint},pel=g.pelo.map((v,i)=>v*tint[i]),FA={...F,tint:pel};
  let m=M(T(r.x,q?q.y+.2*r.s*q.a/1.5:0,r.z),RY(r.a),S(r.s));if(q)m=M(m,RX(q.lado*q.a),S(1,1,Math.min(1,q.t)));
- const up=M(m,T(0,(f.bob||0)+.5,0),RX(f.inc||0),RZ(f.rol||0),T(0,-.5,0)),cab=M(up,T(0,1,0),RY(q?0:f.cab||0),RX(-(f.inc||0)*.7+(q?-q.a*.3:0)),RZ(-(f.rol||0)*.8),T(0,-1,0));
+ const up=M(m,T(0,(f.bob||0)+.5,0),RX(f.inc||0),RZ(f.rol||0),T(0,-.5,0)),cab=M(up,T(0,1,0),RY(q?0:f.cab||0),RX(-(f.inc||0)*.7+(q?-q.a*.3:0)),RZ(-(f.rol||0)*.8),S(.84),T(0,-1,0));
  draw(g.corpo,up,tPlain,F);draw(g.cabeca,cab,tPlain,F);draw(rosto,cab,tPlain,{spec:.8,gloss:60,glow:q?0:.35,tint});
  for(const l of [-1,1]){const o=M(cab,T(l*.17,1.36,0),RZ(-l*(.35+(f.or||0)*.25)),RX(-(f.or||0)*.6));draw(g.orelha,o,tPlain,F);draw(miolo,o,tPlain,{tint})}
  /* carabina e braços iguais aos do rato */
@@ -403,9 +412,9 @@ function desenharGato(r){const g=gatos[r.cor],f=r.f||{},q=r.queda,tint=r.hit>0?[
  draw(gunMetal,jeito,tPlain,{spec:.8,gloss:40});draw(gunWood,jeito,tPlain,{spec:.25,gloss:20});draw(magM,M(jeito,T(0,1.08,.49)),tPlain,{spec:.9,gloss:45});
  for(const a of [armR,armL]){draw(a.fur,jeito,tPlain,FA);draw(a.skin,jeito,tSkin,{spec:.2,gloss:20,tint:CORES[r.cor][0].map((v,j)=>(v*.75+.1)/PINK[j]*tint[j])})}
  /* pernas com joelho */
- [-1,1].forEach((l,i)=>{const ph=r.ph*3+i*Math.PI,a=r.anda||0,quad=[l*.15,.44+(f.bob||0),-.03],pe=[l*.17,.07+Math.max(0,Math.cos(ph))*.16*a,.02+Math.sin(ph)*.24*a],joelho=[l*.2,(quad[1]+pe[1])/2,(quad[2]+pe[2])/2+.14];
-  draw(g.seg,liga(m,quad,joelho,.115),tPlain,F);draw(g.seg,liga(m,joelho,pe,.075),tPlain,F);draw(g.bola,M(m,T(...joelho),S(.09)),tPlain,F);draw(g.pe,M(m,T(...pe)),tPlain,F)});
- if(r.cauda){const c=r.cauda;for(let i=1;i<c.length;i++){const raio=(.08-.004*i)*r.s;draw(g.seg,liga(I(),c[i-1],c[i],raio),tPlain,F)}draw(g.bola,M(T(...c[8]),S(.05*r.s)),tPlain,F)}
+ [-1,1].forEach((l,i)=>{const ph=r.ph*3+i*Math.PI,a=r.anda||0,quad=[l*.11,.54+(f.bob||0),-.02],pe=[l*.19,.07+Math.max(0,Math.cos(ph))*.16*a,.02+Math.sin(ph)*.24*a],joelho=[l*.16,(quad[1]+pe[1])/2,(quad[2]+pe[2])/2+.08];
+  draw(g.seg,liga(m,quad,joelho,.075),tPlain,F);draw(g.seg,liga(m,joelho,pe,.048),tPlain,F);draw(g.bola,M(m,T(...joelho),S(.058)),tPlain,F);draw(g.pe,M(m,T(...pe)),tPlain,F)});
+ if(r.cauda){const c=r.cauda;for(let i=1;i<c.length;i++){const raio=(.06-.003*i)*r.s;draw(g.seg,liga(I(),c[i-1],c[i],raio),tPlain,F)}draw(g.bola,M(T(...c[8]),S(.05*r.s)),tPlain,F)}
  if(r.flash>0&&!q)draw(flashM,M(arma,T(0,1.19,1.24),RZ(time*40)),tPlain,{glow:14})}
 
 /* ---------- cenário ---------- */
@@ -479,9 +488,9 @@ addEventListener('resize',()=>{if(innerWidth>innerHeight)rot=false;moveId=lookId
 $('rot').onclick=()=>{rot=!rot&&innerHeight>innerWidth;layout()};
 /* ---------- controles ---------- */
 const keys={},mv={x:0,y:0};let firing=false,mouseFire=false,moveId=null,lookId=null,origin,last;
-const DEF={kb:{up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',run:'ShiftLeft',fire:'Mouse0',aim:'Mouse2',climb:'Space',duck:'KeyC',reload:'KeyR',pause:'KeyP',view:'KeyV',leanL:'KeyQ',leanR:'KeyE'},
- pad:{fire:7,aim:6,climb:0,duck:1,reload:2,run:4,pause:9,view:11},ms:1,ps:1,inv:false,assist:true,fov:90,fp:true};
-const NAMES={up:'Andar para frente',down:'Andar para trás',left:'Andar para a esquerda',right:'Andar para a direita',run:'Correr (segurar)',fire:'Atirar',aim:'Mirar em 1ª pessoa (segurar)',climb:'Subir',duck:'Agachar / deslizar',reload:'Recarregar',pause:'Pausar',view:'Trocar 1ª / 3ª pessoa',leanL:'Inclinar para a esquerda (segurar)',leanR:'Inclinar para a direita (segurar)'};
+const DEF={kb:{up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',run:'ShiftLeft',fire:'Mouse0',aim:'Mouse2',jump:'Space',climb:'KeyF',duck:'KeyC',reload:'KeyR',pause:'KeyP',view:'KeyV',leanL:'KeyQ',leanR:'KeyE'},
+ pad:{fire:7,aim:6,jump:0,climb:3,duck:1,reload:2,run:4,pause:9,view:11},ms:1,ps:1,inv:false,assist:true,fov:90,fp:true};
+const NAMES={up:'Andar para frente',down:'Andar para trás',left:'Andar para a esquerda',right:'Andar para a direita',run:'Correr (segurar)',fire:'Atirar',aim:'Mirar em 1ª pessoa (segurar)',jump:'Pular',climb:'Subir',duck:'Agachar / deslizar',reload:'Recarregar',pause:'Pausar',view:'Trocar 1ª / 3ª pessoa',leanL:'Inclinar para a esquerda (segurar)',leanR:'Inclinar para a direita (segurar)'};
 /* HUD de toque só em celular e tablet. No computador ela nunca aparece, mesmo que o navegador acuse um toque.
    Se um celular usar mouse ou teclado, também passa para o modo computador e fica nele. */
 let pc=!(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1));
@@ -535,14 +544,14 @@ function mouseJogo(dt){
  const ini=mirando?.92:.6,f=v=>Math.sign(v)*clamp((Math.abs(v)-ini)/(.98-ini),0,1)**2*conf.ms;
  yaw-=f(nx)*2.8*dt;pitch=clamp(pitch+f(ny)*1.1*dt*(conf.inv?-1:1),-.6,1.1)}
 const copy=o=>JSON.parse(JSON.stringify(o));let conf=copy(DEF);
-try{const d=JSON.parse(localStorage.getItem('rato-ctrl'));if(d)conf={...conf,...d,kb:{...DEF.kb,...d.kb},pad:{...DEF.pad,...d.pad}}}catch{}
+try{const d=JSON.parse(localStorage.getItem('rato-ctrl'));if(d){if(d.kb&&!d.kb.jump&&d.kb.climb=='Space')d.kb.climb='KeyF';if(d.pad&&!d.pad.jump&&d.pad.climb===0)d.pad.climb=3}if(d)conf={...conf,...d,kb:{...DEF.kb,...d.kb},pad:{...DEF.pad,...d.pad}}}catch{}
 conf.fp=true;
 if(!conf.v2){conf.fov=90;conf.v2=1}
 const save=()=>{try{localStorage.setItem('rato-ctrl',JSON.stringify(conf))}catch{}};
 const ALT={up:'ArrowUp',down:'ArrowDown',fire:'KeyF',run:'ShiftRight'},pm={x:0,y:0};let pads=[],prev=[],listen=null,listenAt=0,tab='kb',resume=false;
 const alt=c=>c&&!Object.values(conf.kb).includes(c)&&keys[c];
 const on=a=>!!(keys[conf.kb[a]]||alt(ALT[a])||pads[conf.pad[a]]);
-function press(a){if(a=='pause'){openCfg();return}if(!play)return;if(a=='view'){conf.fp=!conf.fp;save()}if(a=='climb')startClimb();if(a=='duck')pressDuck();if(a=='reload')reload()}
+function press(a){if(a=='pause'){openCfg();return}if(!play)return;if(a=='view'){conf.fp=!conf.fp;save()}if(a=='jump')pular();if(a=='climb')startClimb();if(a=='duck')pressDuck();if(a=='reload')reload()}
 function down(code){keys[code]=1;for(const a in conf.kb)if(conf.kb[a]==code)press(a)}
 const isOpen=()=>$('cfg').style.display=='block';
 const label=c=>typeof c=='number'?(['A / ✕','B / ○','X / □','Y / △','LB / L1','RB / R1','LT / L2','RT / R2','Select','Start','Analógico esq.','Analógico dir.','Seta ↑','Seta ↓','Seta ←','Seta →'][c]||'Botão '+c)
@@ -621,6 +630,8 @@ const setDuck=v=>{duck=v;$('duck').textContent=v?'LEVANTAR':'AGACHAR'};
 const wantsRun=()=>P.slide>0||P.run||-mv.y>.6||on('run');
 function startSlide(){if(!play||P.air||P.climb||P.slide>0||P.slcd>0)return;const v=Math.hypot(P.vx,P.vz);if(v<3)return;P.queue=0;P.slide=.75;P.slcd=.95;P.vx*=11/v;P.vz*=11/v;setDuck(false)}
 /* correndo, o botão nunca agacha: só desliza (ou guarda o toque para o próximo) */
+function pular(){if(!play||P.climb||P.air)return;setDuck(false);P.slide=0;P.vy=6.2;P.air=true;sound(320,.1,.05,'triangle')}
+$('jump').addEventListener('pointerdown',pular);
 function pressDuck(){if(wantsRun()){setDuck(false);P.queue=.4;startSlide()}else setDuck(!duck)}
 $('duck').addEventListener('pointerdown',pressDuck);
 /* toque rápido na tela durante a corrida = deslizar */
@@ -731,7 +742,7 @@ function pensar(r,dt){r.hit-=dt;r.flash-=dt;r.t-=dt;r.anda=0;r.preso+=dt;
  else if(r.st=='espia'){if(!r.alvo||andar(r,r.alvo.x,r.alvo.z,dt)){r.a=mira;r.preso=0;if(r.t<=0){if(vejo&&r.balas>0){atirar(r);r.balas--;r.t=.3}else{r.st='ir'}}}else r.t=Math.max(r.t,.25)}
  for(const o of roaches)if(o!==r){const ox=r.x-o.x,oz=r.z-o.z,q=Math.hypot(ox,oz);if(q<.9&&q>0){r.x+=ox/q*dt;r.z+=oz/q*dt}}
  collide(r,.32*r.s);fisicaGato(r,dt)}
-function balasInimigas(dt){for(const b of tiros){for(let k=0;k<3&&b.l>0;k++){const p=14*dt/3;b.x+=b.dx*p;b.y+=b.dy*p;b.z+=b.dz*p;
+function balasInimigas(dt){for(const b of tiros){for(let k=0,n=Math.ceil(45*dt/.25);k<n&&b.l>0;k++){const p=45*dt/n;b.x+=b.dx*p;b.y+=b.dy*p;b.z+=b.dz*p;
    if(Math.hypot(b.x-P.x,b.z-P.z)<.45&&b.y>P.y&&b.y<P.y+1.9-.7*(P.c||0)){P.hp-=b.dano;P.hurt=.7;shake=.12;b.l=0;sound(90,.2,.18);break}
    const so=solids.find(so=>b.y<so[3].h&&surf(so,b.x,b.z).d<0);if(so||b.y<0||Math.abs(b.x)>A||Math.abs(b.z)>A){b.l=0;if(so?.cx)acertarCaixa(so.cx,b);burst(b.x,Math.max(.05,b.y),b.z,[1,.4,.2],3)}}
   b.l-=dt}tiros=tiros.filter(b=>b.l>0)}
@@ -779,8 +790,8 @@ function update(dt){
   if(T0){const perto=Math.hypot(T0[0]-P.x,T0[2]-P.z)<1.6;[dx,dy,dz]=norm(sub(T0,perto?[P.x+P.lx,my,P.z+P.lz]:[mx,my,mz]))}
   if(!T0&&fpOn()&&view){const C=acharAlvo(.5,.5),perto=Math.hypot(C[0]-P.x,C[2]-P.z)<1.6;[dx,dy,dz]=norm(sub(C,perto?[P.x+P.lx,my,P.z+P.lz]:[mx,my,mz]))}
   bullets.push({x:mx,y:my,z:mz,dx,dy,dz,l:1});flashI=4;shake=.04;shot()}
- for(const b of bullets){for(let k=0;k<3&&b.l>0;k++){const s=26*dt/3;b.x+=b.dx*s;b.y+=b.dy*s;b.z+=b.dz*s;
-   for(const r of roaches)if(r.hp>0&&Math.hypot(b.x-r.x,b.z-r.z)<.4*r.s&&b.y<GATO_H*r.s){r.hp--;r.hit=.1;if(r.f){r.f.vinc=(r.f.vinc||0)-3;r.f.vrol=(r.f.vrol||0)+(R()-.5)*7;r.f.vor=(r.f.vor||0)+6}if(r.hp<=0)tombar(r,b);b.l=0;burst(b.x,b.y,b.z,[.9,.5,.3],5);if(r.hp<=0){score+=r.s>1.5?50:10;burst(r.x,.3,r.z,[.4,.2,.07],16);sound(650,.3,.12,'sawtooth');if(R()<.12)pickups.push({x:r.x,z:r.z})}break}
+ for(const b of bullets){for(let k=0,n=Math.ceil(90*dt/.25);k<n&&b.l>0;k++){const s=90*dt/n;b.x+=b.dx*s;b.y+=b.dy*s;b.z+=b.dz*s;
+   for(const r of roaches)if(r.hp>0&&Math.hypot(b.x-r.x,b.z-r.z)<.32*r.s&&b.y<GATO_H*r.s){r.hp--;r.hit=.1;if(r.f){r.f.vinc=(r.f.vinc||0)-3;r.f.vrol=(r.f.vrol||0)+(R()-.5)*7;r.f.vor=(r.f.vor||0)+6}if(r.hp<=0)tombar(r,b);b.l=0;burst(b.x,b.y,b.z,[.9,.5,.3],5);if(r.hp<=0){score+=r.s>1.5?50:10;burst(r.x,.3,r.z,[.4,.2,.07],16);sound(650,.3,.12,'sawtooth');if(R()<.12)pickups.push({x:r.x,z:r.z})}break}
    const alvo=b.l>0&&solids.find(so=>b.y<so[3].h&&surf(so,b.x,b.z).d<0);
    if(alvo?.cx)acertarCaixa(alvo.cx,b);
    if(b.l>0&&(b.y<0||Math.abs(b.x)>A||Math.abs(b.z)>A||alvo)){b.l=0;burst(b.x,Math.max(b.y,.05),b.z,[1,.65,.25],4)}}
