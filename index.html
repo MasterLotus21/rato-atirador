@@ -92,7 +92,7 @@ canvas{display:block;width:100%;height:100%}
 <button id="rein" aria-label="Reiniciar jogo">↻</button><button id="sair">☰ Menu</button><button id="bots">Bots: ligados</button><button id="gear" aria-label="Configurar controles">⚙</button><div id="cfg"></div>
 <div id="padmsg" style="display:none">🎮 Ligue o controle e aperte qualquer botão</div>
 <div id="menu"><div id="moldura" aria-hidden="true"></div><div class="studio">MasterLotus apresenta</div><h1 id="title">Rato Atirador</h1><p id="msg">Os gatos invadiram o porão, e estão armados. Só um rato armado pode dar um jeito nisso.</p>
-<div class="cen">Cenário</div><button data-mapa="teste">Cenário de teste</button><button data-mapa="deposito">Navio cargueiro</button><button id="go">Jogar</button><button id="armasBt">Armas</button><button id="opt">Controles e vídeo</button><button id="credBtn">Créditos</button><div class="by">Um jogo de Carlos Pereira Sales</div></div>
+<div class="cen">Cenário</div><button data-mapa="teste">Cenário de teste</button><button data-mapa="deposito">Navio cargueiro</button><button id="go">Jogar</button><button id="armasBt">Armas</button><button id="fpsBt"></button><button id="opt">Controles e vídeo</button><button id="credBtn">Créditos</button><div class="by">Um jogo de Carlos Pereira Sales</div></div>
 <div id="cred"><h2>MASTERLOTUS</h2>
 <p><i>CRIAÇÃO E DIREÇÃO</i>Carlos Pereira Sales</p>
 <p><i>ASSISTENTE DE DESENVOLVIMENTO</i>Claude, IA da Anthropic</p>
@@ -146,7 +146,7 @@ canvas{display:block;width:100%;height:100%}
 </div>
 <script>
 'use strict';
-const $=i=>document.getElementById(i),cv=$('c'),gl=cv.getContext('webgl2',{antialias:true});
+const $=i=>document.getElementById(i),cv=$('c'),gl=cv.getContext('webgl2',{antialias:true,powerPreference:'high-performance'});
 if(!gl){$('msg').textContent='Seu navegador não suporta WebGL2.';throw 0}
 const R=Math.random,TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 /* ---------- matemática ---------- */
@@ -237,7 +237,7 @@ void main(){
  if(fl>.02){ao=.45+.75*sh;base*=.85+.3*hs(floor(o*14.));}
  base=pow(base,vec3(2.2));vec3 N=normalize(n),V=normalize(eye-w);if(dot(N,V)<0.&&fl<.02)N=-N;
  if(bump>0.){float H=dot(texture(T,uv).rgb,vec3(.33))*bump;vec3 dx=dFdx(w),dy=dFdy(w),r1=cross(dy,N),r2=cross(N,dx);float d=dot(dx,r1);N=normalize(abs(d)*N-sign(d)*(dFdx(H)*r1+dFdy(H)*r2));}
- vec3 pc=lp.xyz/lp.w*.5+.5;float s=1.;if(pc.x>0.&&pc.x<1.&&pc.y>0.&&pc.y<1.&&pc.z<1.){s=0.;vec2 px=1./vec2(textureSize(SM,0));for(int x=0;x<4;x++)for(int y=0;y<4;y++)s+=texture(SM,vec3(pc.xy+(vec2(x,y)-1.5)*px*1.25,pc.z-.0016));s/=16.;}
+ vec3 pc=lp.xyz/lp.w*.5+.5;float s=1.;if(pc.x>0.&&pc.x<1.&&pc.y>0.&&pc.y<1.&&pc.z<1.){s=0.;vec2 px=1./vec2(textureSize(SM,0));for(int x=0;x<3;x++)for(int y=0;y<3;y++)s+=texture(SM,vec3(pc.xy+(vec2(x,y)-1.)*px*1.25,pc.z-.0016));s/=9.;}
  vec3 L=normalize(vec3(.45,.8,.35));vec3 sun=vec3(2.3,1.85,1.4);float d=max(dot(N,L),0.);if(fl>.02)d=max(dot(N,L)*.7+.3,0.);
  vec3 amb=mix(vec3(.07,.05,.04),vec3(.22,.27,.38),N.y*.5+.5);
  vec3 lv=lamp-w;float ld=length(lv);vec3 pl=vec3(1.,.55,.22)*26./(3.+ld*ld)*max(dot(N,lv/ld),0.);
@@ -249,7 +249,7 @@ void main(){
  float fog=1.-exp(-max(length(eye-w)-9.,0.)*nev.a);col=mix(col,nev.rgb,fog);
  col=(col*(2.51*col+.03))/(col*(2.43*col+.59)+.14);F=vec4(pow(col,vec3(1./2.2)),1);}`);
 const depth=prog(`layout(location=0)in vec3 P;uniform mat4 VP,Mo;void main(){gl_Position=VP*Mo*vec4(P,1);}`,`void main(){}`);
-const SMS=Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)),smTex=gl.createTexture(),fbo=gl.createFramebuffer();
+const SMS=Math.min(2048,gl.getParameter(gl.MAX_TEXTURE_SIZE)),smTex=gl.createTexture(),fbo=gl.createFramebuffer();
 gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,smTex);gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,SMS,SMS);
 for(const [k,v] of [['MIN_FILTER',gl.LINEAR],['MAG_FILTER',gl.LINEAR],['COMPARE_MODE',gl.COMPARE_REF_TO_TEXTURE],['WRAP_S',gl.CLAMP_TO_EDGE],['WRAP_T',gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,gl['TEXTURE_'+k],v);
 gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,smTex,0);gl.activeTexture(gl.TEXTURE0);
@@ -835,6 +835,8 @@ $('sair').onclick=e=>{e.currentTarget.blur();confirmar(e.currentTarget,voltarMen
 /* ---------- abertura e créditos ---------- */
 const skip=()=>{const e=$('splash');e.style.opacity=0;e.style.pointerEvents='none';setTimeout(()=>e.style.display='none',800)};
 $('splash').onclick=skip;
+let LIM=60,prox=0;try{LIM=+localStorage.getItem('rato-fps')||60}catch{}
+{const b=$('fpsBt'),t=()=>b.textContent='Limite de FPS: '+LIM;t();b.onclick=()=>{LIM=LIM==60?90:LIM==90?120:60;try{localStorage.setItem('rato-fps',LIM)}catch{}t();b.blur()}}
 /* aba de armas: tecla B abre, 1 a 5 trocam na hora */
 let voltaJogo=false;
 function equipar(i){if(P.mun){P.mun[P.arm]=P.ammo}armaSel=P.arm=i;P.ammo=P.mun[i];P.load=0;P.cool=.3;cartoes()}
@@ -982,7 +984,7 @@ function world(){
  for(const s of scene)draw(s.mesh,s.m,s.t,s.o);
  for(const c of caixas)if(c.pisca>0&&c.vida>0)for(const p of c.pecas)draw(p.mesh,M(T(c.x,c.s/2,c.z),S(1.015),T(-c.x,-c.s/2,-c.z),p.m),p.t,{...p.o,tint:[1.8,1.5,1.2]});
  for(const p of lascas)draw(tabua,M(T(p.x,p.y,p.z),RY(p.a),RZ(p.r),S(p.s*Math.min(1,p.l))),tCrate,{spec:.06});
- const bob=Math.abs(Math.sin(P.walk))*.05*P.speed,rat=M(T(P.x,P.y+bob,P.z),RY(heading)),breathe=1+Math.sin(time*5)*.008,F={fur:26,spec:.06,gloss:10};
+ const bob=Math.abs(Math.sin(P.walk))*.05*P.speed,rat=M(T(P.x,P.y+bob,P.z),RY(heading)),breathe=1+Math.sin(time*5)*.008,F={fur:16,spec:.06,gloss:10};
  const sp=P.sp||0,sl=P.sl||0,c=P.c||0,w=P.w||0,aim=P.aim||0,rl=P.rel||0,n=P.n||[0,0,0],
   root=M(T(-n[0]*n[2]*w,0,-n[1]*n[2]*w),rat),
   up=M(root,T(0,LIFT-.38*c-.14*sl+J.bob[0],0),T(0,.57,0),RX(.3*c+J.lean[0]-.12*w-1.2*sl+.28*sp),RY(rl*.35+Math.sin(P.walk)*.12*P.speed),RZ(J.roll[0]),T(0,-.57,0)),
@@ -1011,12 +1013,13 @@ function world(){
  for(const b of tiros)draw(bulletM,M(T(b.x,b.y,b.z),RY(Math.atan2(b.dx,b.dz)),RX(-Math.asin(clamp(b.dy,-1,1))),S(1.8,1.8,.8)),tPlain,{glow:6,tint:[1,.35,.2]});
  for(const c of pickups)draw(cheese,M(T(c.x,.15+Math.sin(time*3)*.08,c.z),RY(time),S(.9)),tCheese,{spec:.25,gloss:20,glow:.25,bump:.04});}
 function frame(now){
+ if(now<prox-1){requestAnimationFrame(frame);return}
+ prox=Math.max(prox+1000/(play?LIM:30),now);
  const dt=Math.min(.05,(now-(frame.t||now))/1000);frame.t=now;time+=dt;pollPad(dt);$('wrap').style.cursor=play?'none':'';$('wrap').classList.toggle('jogando',play);$('wrap').classList.toggle('livre',!travado());$('travamsg').style.display=play&&!pc&&!$('wrap').classList.contains('toque')?'':'none';if(play){update(dt);physics(dt);stepProps(dt);mood(dt)}
  for(const b of bits){b.vy-=9*dt;b.x+=b.vx*dt;b.y=Math.max(.03,b.y+b.vy*dt);b.z+=b.vz*dt;b.l-=dt}bits=bits.filter(b=>b.l>0);
  flashI*=Math.exp(-dt*25);if(play)moverLascas(dt);for(const c of caixas)c.pisca-=dt;shake*=Math.exp(-dt*9);
  frame.ms=(frame.ms||16)*.95+Math.min(100,dt*1000||16)*.05;frame.n=(frame.n||0)+1;
- if(frame.n>90){if(frame.ms>30&&res>1.25){res-=.25;frame.n=0}else if(frame.ms<18&&res<2.5){res+=.25;frame.n=0}}
- const d0=Math.min(devicePixelRatio||1,res),dpr=Math.min(d0*1.6,Math.max(d0,Math.sqrt(8e6/(cv.clientWidth*cv.clientHeight||1)))),W=cv.clientWidth*dpr|0,H=cv.clientHeight*dpr|0;if(cv.width!=W||cv.height!=H){cv.width=W;cv.height=H}
+ const area=cv.clientWidth*cv.clientHeight||1,dpr=Math.min((devicePixelRatio||1)*1.15,Math.sqrt(3.7e6/area)),W=cv.clientWidth*dpr|0,H=cv.clientHeight*dpr|0;if(cv.width!=W||cv.height!=H){cv.width=W;cv.height=H}
  if(!wave)heading=0;const g=tailSim(dt);gl.bindBuffer(gl.ARRAY_BUFFER,tail.vb);gl.bufferSubData(gl.ARRAY_BUFFER,0,new Float32Array(g.v));
  const fx=Math.sin(yaw),fz=Math.cos(yaw),menu=!wave;
  let eye,at;
@@ -1029,7 +1032,7 @@ function frame(now){
  let roll=0;
  if(!menu&&cam.ads){const a=cam.ads,passo=P.slide>0||P.air?0:P.speed||0,dy=(Math.abs(Math.sin(P.walk))*(P.run?.09:.045)*passo-Math.abs(P.lean||0)*.05)*a;roll=BC.roll*a;
   eye=[eye[0]+(P.lx||0)*a,eye[1]+dy,eye[2]+(P.lz||0)*a];at=[at[0]+(P.lx||0)*a,at[1]+dy,at[2]+(P.lz||0)*a]}
- const L=norm([.45,.8,.35]),LM=mul(ortho(A*1.5,1,70),look([L[0]*34,L[1]*34,L[2]*34],[0,0,0]));
+ const L=norm([.45,.8,.35]),cs=mapas[mapa].navio?[Math.round(P.x),0,Math.round(P.z)]:[0,0,0],LM=mul(ortho(mapas[mapa].navio?32:A*1.5,1,70),look(cs.map((v,i)=>v+L[i]*34),cs));
  gl.enable(gl.DEPTH_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,SMS,SMS);gl.clear(gl.DEPTH_BUFFER_BIT);
  pr=depth;gl.useProgram(pr.p);gl.uniformMatrix4fv(pr.u('VP'),false,LM);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,2);world();gl.disable(gl.POLYGON_OFFSET_FILL);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.clearColor(...(mapas[mapa].navio?[.64,.77,.84,1]:[.03,.022,.02,1]));gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
