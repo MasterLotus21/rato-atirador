@@ -425,7 +425,7 @@ function desenharGato(r){const g=gatos[r.cor],f=r.f||{},q=r.queda,tint=r.hit>0?[
  if(r.flash>0&&!q)draw(flashM,M(arma,T(0,1.19,1.24),RZ(time*40)),tPlain,{glow:14})}
 
 /* ---------- cenário ---------- */
-const A=16,scene=[],solids=[];
+let A=16;const scene=[],solids=[];
 const add=(mesh,m,t=tPlain,o={})=>scene.push({mesh,m,t,o});
 {const f=new Geo().quad([[-A,0,A],[A,0,A],[A,0,-A],[-A,0,-A]],[0,1,0],[[0,0],[4,0],[4,4],[0,4]],[.88,.82,.76]);add(f.build(),I(),tWood,{spec:.14,gloss:40,bump:.05});
  const w=new Geo(),h=9;
@@ -473,17 +473,41 @@ const dust=Array.from({length:70},()=>[R()*14-7,R()*5,R()*14-7,R()*9]),mote=new 
 /* ---------- cenários: o mapa original é o de teste; cada um guarda suas peças ---------- */
 const guardar=()=>({pecas:scene.splice(nBase),solidos:solids.splice(0),caixas:caixas.splice(0)});
 const mapas={teste:guardar()};
-for(const [x,z,t,a] of [[-10,-9,2.6,0],[-4,-9,2.6,0],[4,-9,2.6,0],[10,-9,2.6,0],[-7,-2,1.6,.2],[7,-2,1.6,-.2],[0,-3,3,.78],[-10,5,2.6,1.57],[10,5,2.6,1.57],[-4,8,1.8,.3],[4,8,1.8,-.3]])crate(x,z,t,a);
-can(-12.5,-2,1);can(12.5,-2,4);
+/* Depósito: contêineres nas posições da planta (medidas em pixels da imagem; norte = -z) */
+const E=48/510,TINTAS=[[.55,.12,.08],[.08,.22,.42],[.1,.32,.18],[.62,.36,.07],[.34,.36,.38]];
+function conteiner(px,py,pw,ph,a,cor,alto=0){const x=(px-473)*E,z=(py-265)*E,deitado=pw>=ph,L=Math.max(pw,ph)*E,W=Math.min(pw,ph)*E,H=L<5?2.2:3,giro=a+(deitado?0:Math.PI/2),
+  c=TINTAS[cor],claro=c.map(v=>v*1.45),friso=[.72,.72,.7],g=new Geo();
+ g.box(L,H,W,c);
+ for(let u=-L/2+.45;u<L/2-.3;u+=.42)for(const l of [-1,1])g.box(.17,H-.35,.09,claro,1,[u,0,l*(W/2+.03)]);
+ for(let u=-L/2+.45;u<L/2-.3;u+=.6)g.box(.22,.07,W-.3,claro,1,[u,H/2+.02,0]);
+ for(const i of [-1,1])for(const j of [-1,1]){g.box(L+.06,.16,.16,friso,1,[0,i*(H/2-.06),j*(W/2)]);g.box(.16,.16,W+.06,friso,1,[j*(L/2),i*(H/2-.06),0]);g.box(.18,H+.04,.18,friso,1,[i*(L/2-.02),0,j*(W/2-.02)])}
+ for(const u of [-.3,-.1,.1,.3])g.box(.09,H-.3,.08,friso,1,[L/2+.04,0,u*W]);
+ add(g.build(),M(T(x,alto+H/2,z),RY(giro)),tPlain,{spec:.5,gloss:35});
+ solids.push([x,z,(L+W)/4,{h:alto+H*1.01,w:L/2,d:W/2,a:giro}])}
+/* os quatro blocos centrais, com o corredor no meio */
+[[409,194],[409,231],[409,302],[409,340],[540,194],[540,231]].forEach(([x,y],i)=>conteiner(x,y,91,37,0,[0,0,1,1,3,3][i]));
+conteiner(540,321,91,76,0,2);
+conteiner(540,207,90,26,.6,4,3);
+/* norte */
+conteiner(481,60,97,35,-.4,3);conteiner(472,111,90,34,0,1);
+/* oeste e leste */
+conteiner(233,262,31,91,0,2);conteiner(271,262,33,91,0,0);
+conteiner(671,256,33,90,0,1);conteiner(710,256,30,90,0,3);conteiner(680,257,26,92,.5,4,3);
+/* sul */
+conteiner(469,426,90,32,0,0);conteiner(472,472,95,34,.3,2);conteiner(471,441,32,88,.2,4,3);
+/* os cinco pequenos */
+conteiner(280,83,22,36,-.6,3);conteiner(613,57,34,22,.32,4);conteiner(675,76,22,36,.28,0);conteiner(284,392,45,24,-.52,1);conteiner(659,452,24,44,-.55,2);
 mapas.deposito=guardar();
+Object.assign(mapas.teste,{k:1,inicio:[0,4],queijos:[[-3,-2],[8,2]]});Object.assign(mapas.deposito,{k:1.5,inicio:[0,11],queijos:[[0,-3],[-14,3]]});
+const chao=scene.slice();
 let mapa;
-function usarMapa(n){mapa=mapas[n]?n:'teste';const m=mapas[mapa];scene.length=nBase;scene.push(...m.pecas);solids.length=0;solids.push(...m.solidos);caixas.length=0;caixas.push(...m.caixas);
+function usarMapa(n){mapa=mapas[n]?n:'teste';const m=mapas[mapa];A=16*m.k;scene.length=0;scene.push(...chao.map(p=>m.k==1?p:{...p,m:M(S(m.k,1,m.k),p.m)}),...m.pecas);solids.length=0;solids.push(...m.solidos);caixas.length=0;caixas.push(...m.caixas);
  for(const b of document.querySelectorAll('[data-mapa]'))b.classList.toggle('sel',b.dataset.mapa==mapa);try{localStorage.setItem('rato-mapa',mapa)}catch{}}
 usarMapa((()=>{try{return localStorage.getItem('rato-mapa')}catch{return 0}})());
 let corpos=[],tiros=[],bots=true,P,roaches,bullets,bits,pickups,wave,score,play=false,yaw=Math.PI,pitch=.26,flashI=0,time=0,shake=0,heading=Math.PI,cam=null;
-function reset(){tiros=[];corpos=[];restaurarCaixas();P={x:0,y:0,z:4,vy:0,hp:100,ammo:30,load:0,walk:0,speed:0,cool:0,hurt:0};roaches=[];bullets=[];bits=[];props=[];pickups=[{x:-3,z:-2},{x:8,z:2}];wave=0;score=0;yaw=heading=Math.PI;cam=null}
+function reset(){tiros=[];corpos=[];restaurarCaixas();P={x:0,y:0,z:4,vy:0,hp:100,ammo:30,load:0,walk:0,speed:0,cool:0,hurt:0};roaches=[];bullets=[];bits=[];props=[];pickups=[{x:-3,z:-2},{x:8,z:2}];wave=0;score=0;yaw=heading=Math.PI;cam=null;const m=mapas[mapa];[P.x,P.z]=m.inicio;pickups=m.queijos.map(([x,z])=>({x,z}))}
 reset();
-function newWave(){wave++;tiros=[];if(!bots)return;for(let i=0;i<Math.min(6,1+wave);i++){const k=R()*4|0,u=R()*26-13;const [x,z]=[[u,-14],[u,14],[-14,u],[14,u]][k],chefe=wave>2&&!i;roaches.push({x,z,a:0,s:chefe?1.75:1.28+R()*.14,v:2.8+Math.min(wave,8)*.2,ph:R()*9,hit:0,hp:chefe?10:4,cor:chefe?2:R()*3|0,st:'ir',t:0,preso:0,lado:1,anda:0,flash:0,balas:0})}}
+function newWave(){wave++;tiros=[];if(!bots)return;for(let i=0;i<Math.min(6,1+wave);i++){const k=R()*4|0,b=A-2,u=(R()*2-1)*(A-3);const [x,z]=[[u,-b],[u,b],[-b,u],[b,u]][k],chefe=wave>2&&!i;roaches.push({x,z,a:0,s:chefe?1.75:1.28+R()*.14,v:2.8+Math.min(wave,8)*.2,ph:R()*9,hit:0,hp:chefe?10:4,cor:chefe?2:R()*3|0,st:'ir',t:0,preso:0,lado:1,anda:0,flash:0,balas:0})}}
 let ac,akBuf,akOut;
 /* tiro de AK: estalo, corpo grave, batida do ferrolho e eco do porão */
 function shot(){if(!ac)return;
@@ -891,7 +915,7 @@ function frame(now){
  let roll=0;
  if(!menu&&cam.ads){const a=cam.ads,passo=P.slide>0||P.air?0:P.speed||0,dy=(Math.abs(Math.sin(P.walk))*(P.run?.09:.045)*passo-Math.abs(P.lean||0)*.05)*a;roll=BC.roll*a;
   eye=[eye[0]+(P.lx||0)*a,eye[1]+dy,eye[2]+(P.lz||0)*a];at=[at[0]+(P.lx||0)*a,at[1]+dy,at[2]+(P.lz||0)*a]}
- const L=norm([.45,.8,.35]),LM=mul(ortho(24,1,70),look([L[0]*34,L[1]*34,L[2]*34],[0,0,0]));
+ const L=norm([.45,.8,.35]),LM=mul(ortho(A*1.5,1,70),look([L[0]*34,L[1]*34,L[2]*34],[0,0,0]));
  gl.enable(gl.DEPTH_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,SMS,SMS);gl.clear(gl.DEPTH_BUFFER_BIT);
  pr=depth;gl.useProgram(pr.p);gl.uniformMatrix4fv(pr.u('VP'),false,LM);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,2);world();gl.disable(gl.POLYGON_OFFSET_FILL);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.clearColor(.03,.022,.02,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
