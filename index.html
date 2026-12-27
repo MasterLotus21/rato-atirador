@@ -72,10 +72,10 @@ canvas{display:block;width:100%;height:100%}
 <div id="cross"></div>
 <div id="stick"><div id="knob"></div></div>
 <button id="jump">PULAR</button><button id="climb">SUBIR</button><button id="duck">AGACHAR</button><button id="reload">PENTE</button><button id="fire">ATIRAR</button>
-<button id="rein" aria-label="Reiniciar jogo">↻</button><button id="bots">Bots: ligados</button><button id="gear" aria-label="Configurar controles">⚙</button><div id="cfg"></div>
+<button id="rein" aria-label="Reiniciar jogo">↻</button><button id="sair">☰ Menu</button><button id="bots">Bots: ligados</button><button id="gear" aria-label="Configurar controles">⚙</button><div id="cfg"></div>
 <div id="padmsg" style="display:none">🎮 Ligue o controle e aperte qualquer botão</div>
 <div id="menu"><div class="studio">MasterLotus apresenta</div><h1 id="title">Rato Atirador</h1><p id="msg">Os gatos invadiram o porão, e estão armados. Só um rato armado pode dar um jeito nisso.</p>
-<button id="go">Jogar</button><button id="opt">Controles e vídeo</button><button id="credBtn">Créditos</button><div class="by">Um jogo de Carlos Pereira Sales</div></div>
+<div class="cen">Cenário</div><button data-mapa="teste">Cenário de teste</button><button data-mapa="deposito">Depósito</button><button id="go">Jogar</button><button id="opt">Controles e vídeo</button><button id="credBtn">Créditos</button><div class="by">Um jogo de Carlos Pereira Sales</div></div>
 <div id="cred"><h2>MASTERLOTUS</h2>
 <p><i>CRIAÇÃO E DIREÇÃO</i>Carlos Pereira Sales</p>
 <p><i>ASSISTENTE DE DESENVOLVIMENTO</i>Claude, IA da Anthropic</p>
@@ -111,6 +111,13 @@ canvas{display:block;width:100%;height:100%}
 #wrap #jump{display:none;position:fixed;right:calc(20px + env(safe-area-inset-right));bottom:calc(292px + env(safe-area-inset-bottom));width:66px;height:66px;border-radius:50%;border:2px solid #ffe2a866;background:#0007;color:#fff;font:700 12px system-ui;touch-action:none}
 #wrap.land #jump{right:calc(216px + env(safe-area-inset-right));bottom:20px}
 #wrap.jogando.toque #jump{display:block}#wrap.usapad #jump{display:none}
+</style>
+<style>
+#wrap #menu .cen{font:700 12px system-ui;letter-spacing:.2em;color:#c9b48c;margin:0 0 6px}
+#wrap #menu button[data-mapa]{padding:8px 20px}#wrap #menu button[data-mapa].sel{background:#e0a33a44;border-left-color:#ffd27a}
+#wrap.land #menu h1{margin-bottom:4px}#wrap.land #menu p{display:none}
+#sair{display:none;position:fixed;z-index:2;left:calc(14px + env(safe-area-inset-left));top:calc(198px + env(safe-area-inset-top));padding:11px 18px;border-radius:24px;border:1px solid #ffe2a866;background:#0008;color:#f0cf85;font:600 18px system-ui}
+#wrap.jogando.livre #sair,#wrap.jogando.toque #sair{display:block}
 </style>
 <div id="travamsg" style="display:none;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:6px 14px;border-radius:20px;background:#000b;color:#f0cf85;font:600 13px system-ui;white-space:nowrap;pointer-events:none">Clique na tela para ativar o mouse</div>
 <div id="splash"><svg viewBox="0 0 130 95" fill="none" stroke="#f0cf85" stroke-width="2.5" stroke-linejoin="round">
@@ -441,6 +448,7 @@ function moverLascas(dt){for(const p of lascas){p.l-=dt;p.vy-=12*dt;p.x=clamp(p.
   if(p.y<.08){p.y=.08;p.vy*=-.3;p.vx*=.6;p.vz*=.6;p.va*=.5;if(Math.abs(p.vy)<.6){p.vy=0;p.va=0;p.r=0}}}
  lascas=lascas.filter(p=>p.l>0)}
 function restaurarCaixas(){lascas=[];for(const c of caixas){c.vida=c.max;c.pisca=0;if(!solids.includes(c.so)){solids.push(c.so);scene.push(...c.pecas)}}}
+const nBase=scene.length;
 crate(-7,-6,2.8,.4);crate(-9.6,-3.6,1.7,-.2);crate(10,7,3,.9);crate(-11,10,2.2,.2);crate(-3,-2.5,1.9,.3);crate(4,2,1.8,-.5);crate(1,9,2,.7);crate(-4.5,3.5,1.6,1);
 const canM=new Geo().lathe([[1,0],[1,2.6]],[1,1,1],32).build(),lidM=new Geo().lathe([[0,2.56],[.86,2.56],[.9,2.63],[.97,2.57],[1.03,2.64],[1.02,2.55]],[.72,.73,.74],32).build();
 function can(x,z,a){add(canM,M(T(x,0,z),RY(a)),tLabel,{spec:.45,gloss:30});add(lidM,T(x,0,z),tPlain,{spec:1,gloss:60});solids.push([x,z,1.05,{h:2.63,r:1.03}])}
@@ -462,6 +470,16 @@ const LAMP=[-2,5.2,-3];
 const bulletM=new Geo().ell([0,0,0],[.009,.009,.7],[1,.55,.12],0,8,8).build(),bit=new Geo().ell([0,0,0],[.06,.04,.07],[1,1,1],0,6,4).build();
 const dust=Array.from({length:70},()=>[R()*14-7,R()*5,R()*14-7,R()*9]),mote=new Geo().ell([0,0,0],[.008,.008,.008],[1,.85,.6],0,5,4).build();
 /* ---------- estado ---------- */
+/* ---------- cenários: o mapa original é o de teste; cada um guarda suas peças ---------- */
+const guardar=()=>({pecas:scene.splice(nBase),solidos:solids.splice(0),caixas:caixas.splice(0)});
+const mapas={teste:guardar()};
+for(const [x,z,t,a] of [[-10,-9,2.6,0],[-4,-9,2.6,0],[4,-9,2.6,0],[10,-9,2.6,0],[-7,-2,1.6,.2],[7,-2,1.6,-.2],[0,-3,3,.78],[-10,5,2.6,1.57],[10,5,2.6,1.57],[-4,8,1.8,.3],[4,8,1.8,-.3]])crate(x,z,t,a);
+can(-12.5,-2,1);can(12.5,-2,4);
+mapas.deposito=guardar();
+let mapa;
+function usarMapa(n){mapa=mapas[n]?n:'teste';const m=mapas[mapa];scene.length=nBase;scene.push(...m.pecas);solids.length=0;solids.push(...m.solidos);caixas.length=0;caixas.push(...m.caixas);
+ for(const b of document.querySelectorAll('[data-mapa]'))b.classList.toggle('sel',b.dataset.mapa==mapa);try{localStorage.setItem('rato-mapa',mapa)}catch{}}
+usarMapa((()=>{try{return localStorage.getItem('rato-mapa')}catch{return 0}})());
 let corpos=[],tiros=[],bots=true,P,roaches,bullets,bits,pickups,wave,score,play=false,yaw=Math.PI,pitch=.26,flashI=0,time=0,shake=0,heading=Math.PI,cam=null;
 function reset(){tiros=[];corpos=[];restaurarCaixas();P={x:0,y:0,z:4,vy:0,hp:100,ammo:30,load:0,walk:0,speed:0,cool:0,hurt:0};roaches=[];bullets=[];bits=[];props=[];pickups=[{x:-3,z:-2},{x:8,z:2}];wave=0;score=0;yaw=heading=Math.PI;cam=null}
 reset();
@@ -566,7 +584,7 @@ function render(focus){const m=conf[tab],kb=tab=='kb';
  <label>Inverter mira vertical<button data-inv>${conf.inv?'Sim':'Não'}</button></label>
  
  ${kb?'':'<p id="diag"></p>'}
- ${wave?'<p><button data-rei>Reiniciar jogo</button></p>':''}
+ ${wave?'<p><button data-rei>Reiniciar jogo</button> <button data-menu>Menu principal</button></p>':''}
  <p><button data-bots>${bots?'Bots: ligados':'Bots: desligados'}</button></p>
  <p><button data-teste>Testar mouse</button></p>
  <p><button data-def>Restaurar padrão</button> <button data-x class="on">${resume?'Voltar ao jogo':'Voltar'}</button></p></div>`;
@@ -575,7 +593,7 @@ function openCfg(){if(isOpen())return;resume=play;play=false;for(const k in keys
 function closeCfg(){listen=null;$('cfg').style.display='none';play=resume;document.activeElement?.blur()}
 $('gear').onclick=e=>{e.currentTarget.blur();openCfg()};
 $('cfg').onclick=e=>{const b=e.target.closest('button');if(!b||performance.now()-listenAt<300)return;const d=b.dataset;
- if('bots'in d){alternarBots();return}if('rei'in d){confirmar(e.target.closest('button'),()=>{reiniciar();travar()});return}if('teste'in d){testarMouse();return}if(d.t){tab=d.t;listen=null}else if(d.a){listen={d:tab,a:d.a}}else if('as'in d)conf.assist=!conf.assist;else if('inv'in d)conf.inv=!conf.inv;else if('def'in d){conf=copy(DEF);listen=null}else if('x'in d){closeCfg();if(play)travar();return}save();render(d.a)};
+ if('bots'in d){alternarBots();return}if('menu'in d){confirmar(e.target.closest('button'),voltarMenu,'Sair?');return}if('rei'in d){confirmar(e.target.closest('button'),()=>{reiniciar();travar()});return}if('teste'in d){testarMouse();return}if(d.t){tab=d.t;listen=null}else if(d.a){listen={d:tab,a:d.a}}else if('as'in d)conf.assist=!conf.assist;else if('inv'in d)conf.inv=!conf.inv;else if('def'in d){conf=copy(DEF);listen=null}else if('x'in d){closeCfg();if(play)travar();return}save();render(d.a)};
 $('cfg').oninput=e=>{conf[e.target.dataset.s]=+e.target.value;$('fovv').textContent=conf.fov;save()};
 const stop=e=>{e.preventDefault();e.stopImmediatePropagation()};
 addEventListener('keydown',e=>{if(listen){stop(e);if(e.code=='Escape'){listen=null;render()}else if(listen.d=='kb')assign(e.code);return}
@@ -607,7 +625,7 @@ function pollPad(dt){let g=null;try{const all=[...navigator.getGamepads()].filte
  if(play){const k=on('aim')?.55:1;turn(ax(2)*k*dt*3*conf.ps,ax(g&&g.mapping!='standard'&&g.axes.length>5?5:3)*dt*2*conf.ps*(conf.inv?-1:1),1);hit.forEach((h,i)=>{if(h)for(const a in conf.pad)if(conf.pad[a]===i)press(a)});return}
  const i=hit.indexOf(true);if(i<0)return;
  if(listen){if(listen.d=='pad')assign(i);return}
- if(!isOpen()){if(i==0||i==9){skip();$('go').click()}if(i==8||i==3)openCfg();return}
+ if(!isOpen()){if(i==0||i==9){skip();$('go').click()}if(i==8||i==3)openCfg();if(i==14||i==15){usarMapa(mapa=='teste'?'deposito':'teste');voltarMenu()}return}
  const els=[...$('cfg').querySelectorAll('button,input')],el=document.activeElement,n=els.indexOf(el);
  if(i==1||i==9)closeCfg();else if(i==12||i==13)els[(n+(i==13?1:n<0?0:-1)+els.length)%els.length].focus();
  else if((i==14||i==15)&&el?.type=='range'){i==15?el.stepUp():el.stepDown();el.oninput?.();conf[el.dataset.s]=+el.value;$('fovv').textContent=conf.fov;save()}
@@ -675,10 +693,16 @@ document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockEleme
 $('go').onclick=e=>{try{ac=ac||new AudioContext();ac.resume()}catch{}if(P.hp<=0||!wave){reset();newWave()}play=true;mouseX=.5;mira.gira=false;$('menu').style.display='none';e?.currentTarget?.blur();if(e?.isTrusted)travar()};
 /* ---------- reiniciar (pede um segundo toque para confirmar) ---------- */
 function reiniciar(){setDuck(false);reset();newWave();firing=mouseFire=false;listen=null;$('cfg').style.display='none';$('menu').style.display='none';play=true;document.activeElement?.blur()}
-function confirmar(b,fazer){if(b.dataset.ok){clearTimeout(b.tm);delete b.dataset.ok;b.textContent=b.dataset.txt;fazer();return}
- b.dataset.ok=1;b.dataset.txt=b.textContent;b.textContent='Reiniciar?';b.tm=setTimeout(()=>{delete b.dataset.ok;b.textContent=b.dataset.txt},2500)}
+function confirmar(b,fazer,texto='Reiniciar?'){if(b.dataset.ok){clearTimeout(b.tm);delete b.dataset.ok;b.textContent=b.dataset.txt;fazer();return}
+ b.dataset.ok=1;b.dataset.txt=b.textContent;b.textContent=texto;b.tm=setTimeout(()=>{delete b.dataset.ok;b.textContent=b.dataset.txt},2500)}
 $('rein').onclick=e=>{e.currentTarget.blur();confirmar(e.currentTarget,()=>{reiniciar();if(e.isTrusted)travar()})};
 $('bots').onclick=e=>{e.currentTarget.blur();alternarBots();if(e.isTrusted)travar()};
+/* ---------- menu principal ---------- */
+const textoMenu=$('msg').textContent;
+function voltarMenu(){reset();setDuck(false);play=false;firing=mouseFire=false;listen=null;soltar();$('cfg').style.display='none';$('title').textContent='Rato Atirador';$('msg').textContent=textoMenu;$('go').textContent='Jogar';$('menu').style.display='flex'}
+for(const b of document.querySelectorAll('[data-mapa]'))b.onclick=()=>{usarMapa(b.dataset.mapa);voltarMenu()};
+usarMapa(mapa);
+$('sair').onclick=e=>{e.currentTarget.blur();confirmar(e.currentTarget,voltarMenu,'Sair?')};
 /* ---------- abertura e créditos ---------- */
 const skip=()=>{const e=$('splash');e.style.opacity=0;e.style.pointerEvents='none';setTimeout(()=>e.style.display='none',800)};
 $('splash').onclick=skip;setTimeout(skip,4200);
