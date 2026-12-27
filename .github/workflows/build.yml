@@ -8,12 +8,16 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
       - run: npm install
-      - run: npx electron-builder --win --publish always "-c.extraMetadata.version=1.0.${{ github.run_number }}"
+      - run: npx electron-builder --win --publish never -c.extraMetadata.version=1.0.${{ github.run_number }}
+      - run: gh release create v1.0.${{ github.run_number }} dist/*.exe dist/*.blockmap dist/latest.yml --title "Versao 1.0.${{ github.run_number }}" --notes "Atualizacao do jogo" --target ${{ github.sha }}
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
