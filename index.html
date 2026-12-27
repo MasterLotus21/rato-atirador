@@ -72,7 +72,7 @@ canvas{display:block;width:100%;height:100%}
 <div id="cross"></div>
 <div id="stick"><div id="knob"></div></div>
 <button id="climb">SUBIR</button><button id="duck">AGACHAR</button><button id="reload">PENTE</button><button id="fire">ATIRAR</button>
-<button id="gear" aria-label="Configurar controles">⚙</button><div id="cfg"></div>
+<button id="rein" aria-label="Reiniciar jogo">↻</button><button id="gear" aria-label="Configurar controles">⚙</button><div id="cfg"></div>
 <div id="padmsg" style="display:none">🎮 Ligue o controle e aperte qualquer botão</div>
 <div id="menu"><div class="studio">MasterLotus apresenta</div><h1 id="title">Rato Atirador</h1><p id="msg">As baratas invadiram o porão. Só um rato armado pode dar um jeito nisso.</p>
 <button id="go">Jogar</button><button id="opt">Controles e vídeo</button><button id="credBtn">Créditos</button><div class="by">Um jogo de Carlos Pereira Sales</div></div>
@@ -98,6 +98,8 @@ canvas{display:block;width:100%;height:100%}
 #wrap.jogando #hud{display:flex}
 #wrap.jogando.livre #gear{display:block}
 #wrap.jogando.toque #fire,#wrap.jogando.toque #climb,#wrap.jogando.toque #duck,#wrap.jogando.toque #reload,#wrap.jogando.toque #stick,#wrap.jogando.toque #gear{display:block}
+#rein{display:none;position:fixed;z-index:2;left:calc(62px + env(safe-area-inset-left));top:calc(52px + env(safe-area-inset-top));height:40px;min-width:40px;padding:0 10px;border-radius:20px;border:1px solid #ffe2a866;background:#0008;color:#f0cf85;font:600 18px system-ui}
+#wrap.jogando.livre #rein,#wrap.jogando.toque #rein{display:block}
 </style>
 <div id="travamsg" style="display:none;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:6px 14px;border-radius:20px;background:#000b;color:#f0cf85;font:600 13px system-ui;white-space:nowrap;pointer-events:none">Clique na tela para ativar o mouse</div>
 <div id="splash"><svg viewBox="0 0 130 95" fill="none" stroke="#f0cf85" stroke-width="2.5" stroke-linejoin="round">
@@ -295,7 +297,7 @@ const HAND=[.015,1.13,.7],vmGatilho=vmArm([-.2,.82,0],[-.01,1.04,.27],-1),vmApoi
 const arma1=carabina(false),vmMetal=arma1.metal,vmWood=arma1.corpo;
 function viewModel(eye,at,asp){const V=look(eye,at),W=new Float32Array([V[0],V[4],V[8],0,V[1],V[5],V[9],0,V[2],V[6],V[10],0,...eye,1]),
   a=cam.adsm||0,q=a*a*(3-2*a),t=P.load||0,k=J.kick[0],tilt=ease(0,.2,t)*(1-ease(1.4,RELOAD,t)),v=P.speed||0,
-  px=.2*(1-q)+Math.sin(P.walk)*.012*v*(1-q),py=-.22+.105*q+Math.abs(Math.cos(P.walk))*.01*v*(1-q)-(P.climb?.5:0)-tilt*.03,pz=-.66+.04*q+k*.3;
+  px=.2*(1-q)+Math.sin(P.walk)*.012*v*(1-q),py=-.22+.105*q+Math.abs(Math.cos(P.walk))*.01*v*(1-q)-tilt*.03,pz=-.66+.04*q+k*.3;
  /* o cano acompanha o cursor, mas só um pouco, para nunca sair do lugar */
  let ay=0,ap=0;const al=mira.alvo;
  if(al){const d=sub(al,eye),c=[0,1,2].map(i=>V[i]*d[0]+V[4+i]*d[1]+V[8+i]*d[2]),x=c[0]-px,y=c[1]-py,z=Math.min(-.3,c[2]-pz);
@@ -306,6 +308,9 @@ function viewModel(eye,at,asp){const V=look(eye,at),W=new Float32Array([V[0],V[4
  gl.clear(gl.DEPTH_BUFFER_BIT);
  gl.uniformMatrix4fv(pr.u('VP'),false,mul(persp(1.02,asp,.02,20),V));
  gl.uniformMatrix4fv(pr.u('LM'),false,T(9,9,0));
+ if(P.climb){const c=P.climb.t,sobe=ease(0,.2,c),puxa=ease(.25,.75,c),sai=ease(.8,1,c);
+  [[vmGatilho,-1],[vmApoio,1]].forEach(([mao,lado],i)=>{const alt=Math.sin(c*Math.PI*4+i*Math.PI)*.04;
+   draw(mao,M(W,T(lado*(.05+.12*sobe),-.6+.55*sobe-.4*puxa-.3*sai+alt,-.75+.12*puxa),RX(.5*sobe-.9*puxa),RY(Math.PI),T(0,-1.1,-.4)),tSkin,{spec:.2,gloss:20})});return}
  draw(vmMetal,G,tPlain,{spec:.8,gloss:40});draw(vmWood,G,tPlain,{spec:.25,gloss:20});draw(redDot,G,tPlain,{glow:9});
  const pega=ease(.1,.45,t)*(1-ease(1.3,1.55,t)),desce=-.4*ease(.45,.7,t)*(1-ease(.75,1.2,t)),
   o=[-HAND[0]*pega,(1.02-HAND[1])*pega+desce,(.49-HAND[2])*pega];
@@ -447,6 +452,9 @@ function acharAlvo(cx=mira.x,cy=mira.y){const {eye,at,fov,asp,roll}=view,f=norm(
  let q;for(let k=min;k<45;k+=.08){q=eye.map((v,i)=>v+d[i]*k);const [x,y,z]=q;
   if(y<=0||Math.abs(x)>=A||Math.abs(z)>=A||roaches.some(o=>y<.8*o.s&&Math.hypot(x-o.x,z-o.z)<.45*o.s)||solids.some(so=>y<so[3].h&&surf(so,x,z).d<0))break}
  return q}
+/* mira livre: a bala vai para onde você aponta, sem puxar para o inimigo */
+function miraLivre(){const my=P.y+1.44-.38*(P.c||0),q=[P.x+Math.sin(yaw)*7,P.y+.3-(pitch-.26)*4,P.z+Math.cos(yaw)*7];
+ if(q[1]>=.05)return q;const m=[P.x+Math.sin(yaw)*1.05,my,P.z+Math.cos(yaw)*1.05],k=(my-.05)/(my-q[1]);return m.map((v,i)=>v+(q[i]-v)*k)}
 function mouseJogo(dt){
  const mirando=on('aim');
  /* ao apertar o direito, a tela vira para o ponto onde o X estava */
@@ -480,8 +488,9 @@ function render(focus){const m=conf[tab],kb=tab=='kb';
  <label>Sensibilidade ${kb?'do mouse':'da mira'}<input type="range" data-s="${kb?'ms':'ps'}" min="0.3" max="2.5" step="0.1" value="${conf[kb?'ms':'ps']}"></label>
  <label><span>Campo de visão (FOV) <b id="fovv">${conf.fov}</b></span><input type="range" data-s="fov" min="70" max="120" step="5" value="${conf.fov}"></label>
  <label>Inverter mira vertical<button data-inv>${conf.inv?'Sim':'Não'}</button></label>
- <label>Mira puxa para o inimigo<button data-as>${conf.assist?'Sim':'Não'}</button></label>
+ 
  ${kb?'':'<p id="diag"></p>'}
+ ${wave?'<p><button data-rei>Reiniciar jogo</button></p>':''}
  <p><button data-teste>Testar mouse</button></p>
  <p><button data-def>Restaurar padrão</button> <button data-x class="on">${resume?'Voltar ao jogo':'Voltar'}</button></p></div>`;
  if(focus)$('cfg').querySelector(`[data-a="${focus}"]`)?.focus()}
@@ -489,7 +498,7 @@ function openCfg(){if(isOpen())return;resume=play;play=false;for(const k in keys
 function closeCfg(){listen=null;$('cfg').style.display='none';play=resume;document.activeElement?.blur()}
 $('gear').onclick=e=>{e.currentTarget.blur();openCfg()};
 $('cfg').onclick=e=>{const b=e.target.closest('button');if(!b||performance.now()-listenAt<300)return;const d=b.dataset;
- if('teste'in d){testarMouse();return}if(d.t){tab=d.t;listen=null}else if(d.a){listen={d:tab,a:d.a}}else if('as'in d)conf.assist=!conf.assist;else if('inv'in d)conf.inv=!conf.inv;else if('def'in d){conf=copy(DEF);listen=null}else if('x'in d){closeCfg();if(play)travar();return}save();render(d.a)};
+ if('rei'in d){confirmar(e.target.closest('button'),()=>{reiniciar();travar()});return}if('teste'in d){testarMouse();return}if(d.t){tab=d.t;listen=null}else if(d.a){listen={d:tab,a:d.a}}else if('as'in d)conf.assist=!conf.assist;else if('inv'in d)conf.inv=!conf.inv;else if('def'in d){conf=copy(DEF);listen=null}else if('x'in d){closeCfg();if(play)travar();return}save();render(d.a)};
 $('cfg').oninput=e=>{conf[e.target.dataset.s]=+e.target.value;$('fovv').textContent=conf.fov;save()};
 const stop=e=>{e.preventDefault();e.stopImmediatePropagation()};
 addEventListener('keydown',e=>{if(listen){stop(e);if(e.code=='Escape'){listen=null;render()}else if(listen.d=='kb')assign(e.code);return}
@@ -585,6 +594,11 @@ const travar=()=>{if(!fpOn()){window.Apk?.prender(false);return}
 document.addEventListener('pointerlockerror',()=>noApp||aviso('O navegador não prendeu o mouse. Clique de novo ou abra o arquivo direto no Chrome ou Edge.',6000));
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&play)openCfg()});
 $('go').onclick=e=>{try{ac=ac||new AudioContext();ac.resume()}catch{}if(P.hp<=0||!wave){reset();newWave()}play=true;mouseX=.5;mira.gira=false;$('menu').style.display='none';e?.currentTarget?.blur();if(e?.isTrusted)travar()};
+/* ---------- reiniciar (pede um segundo toque para confirmar) ---------- */
+function reiniciar(){setDuck(false);reset();newWave();firing=mouseFire=false;listen=null;$('cfg').style.display='none';$('menu').style.display='none';play=true;document.activeElement?.blur()}
+function confirmar(b,fazer){if(b.dataset.ok){clearTimeout(b.tm);delete b.dataset.ok;b.textContent=b.dataset.txt;fazer();return}
+ b.dataset.ok=1;b.dataset.txt=b.textContent;b.textContent='Reiniciar?';b.tm=setTimeout(()=>{delete b.dataset.ok;b.textContent=b.dataset.txt},2500)}
+$('rein').onclick=e=>{e.currentTarget.blur();confirmar(e.currentTarget,()=>{reiniciar();if(e.isTrusted)travar()})};
 /* ---------- abertura e créditos ---------- */
 const skip=()=>{const e=$('splash');e.style.opacity=0;e.style.pointerEvents='none';setTimeout(()=>e.style.display='none',800)};
 $('splash').onclick=skip;setTimeout(skip,4200);
@@ -649,7 +663,7 @@ function update(dt){
  if(cv2){P.n=cv2;face2=Math.atan2(cv2[0],cv2[1]);
   if(shooting){const r=Math.atan2(Math.sin(yaw-face2),Math.cos(yaw-face2));if(Math.abs(r)>2.4)face2=yaw}}
  if(fpOn()&&!P.climb){face2=heading=yaw}
- if(on('aim')&&!P.climb){face2=yaw;if(conf.assist&&!porCursor()&&!mira.mirando){let best=.45,dif=0;for(const r of roaches){const d=Math.atan2(Math.sin(Math.atan2(r.x-P.x,r.z-P.z)-yaw),Math.cos(Math.atan2(r.x-P.x,r.z-P.z)-yaw));if(Math.abs(d)<best&&!(r.hp<=0)){best=Math.abs(d);dif=d}}yaw+=dif*Math.min(1,dt*7)}}
+ if(on('aim')&&!P.climb){face2=yaw;}
  if(!P.climb)heading+=Math.atan2(Math.sin(face2-heading),Math.cos(face2-heading))*(1-Math.exp(-dt*(shooting&&!cv2?30:12)));
  const mzx=P.x+Math.sin(heading)*1.1,mzz=P.z+Math.cos(heading)*1.1,blocked=!cv2&&(Math.abs(mzx)>A-.2||Math.abs(mzz)>A-.2||solids.some(so=>so[3].h>P.y+1&&surf(so,mzx,mzz).d<0));
  P.tuck=(P.tuck||0)+((blocked?1:0)-(P.tuck||0))*Math.min(1,dt*14);
@@ -661,12 +675,11 @@ function update(dt){
  P.cool-=dt;P.hurt-=dt;P.c=(P.c||0)+(((duck&&!shooting)||P.slide>0?1:0)-(P.c||0))*Math.min(1,dt*14);
  P.ammo??=30;stepLoad(dt);if(P.ammo<=0)reload();
  if(shooting&&P.cool<=0&&!(P.load>0)&&P.ammo>0&&!(P.nw>.7)){P.cool=.1;P.ammo--;J.kick[1]+=2.6;drop(shellM,.45,.12,1.44-.38*P.c,2+R(),1.2+R(),3,1800);const mx=P.x+P.lx+Math.sin(ya)*1.05,mz=P.z+P.lz+Math.cos(ya)*1.05,my=P.y+1.44-.38*P.c;
-  let best=null,bd=.22,dx=fx,dy=-.04,dz=fz;
-  for(const r of roaches){const vx=r.x-mx,vz=r.z-mz,d=Math.hypot(vx,vz),a=Math.acos(clamp((vx*fx+vz*fz)/(d||1),-1,1));if(a<bd&&d<18){bd=a;best=[vx/d,(.22*r.s-my)/d,vz/d]}}
+  let dx=fx,dy=-.04,dz=fz;
+  if(!T0&&!on('aim')&&!fpOn())[dx,dy,dz]=norm(sub(miraLivre(),[mx,my,mz]));
   if(on('aim')||fpOn()){const vp=pitch-.2;dx=fx*Math.cos(vp);dz=fz*Math.cos(vp);dy=(.28-Math.sin(vp)*7)/6}
-  if(best&&!T0)[dx,dy,dz]=best;
   if(T0){const perto=Math.hypot(T0[0]-P.x,T0[2]-P.z)<1.6;[dx,dy,dz]=norm(sub(T0,perto?[P.x+P.lx,my,P.z+P.lz]:[mx,my,mz]))}
-  if(!T0&&!best&&fpOn()&&view){const C=acharAlvo(.5,.5),perto=Math.hypot(C[0]-P.x,C[2]-P.z)<1.6;[dx,dy,dz]=norm(sub(C,perto?[P.x+P.lx,my,P.z+P.lz]:[mx,my,mz]))}
+  if(!T0&&fpOn()&&view){const C=acharAlvo(.5,.5),perto=Math.hypot(C[0]-P.x,C[2]-P.z)<1.6;[dx,dy,dz]=norm(sub(C,perto?[P.x+P.lx,my,P.z+P.lz]:[mx,my,mz]))}
   bullets.push({x:mx,y:my,z:mz,dx,dy,dz,l:1});flashI=4;shake=.04;shot()}
  for(const b of bullets){for(let k=0;k<3&&b.l>0;k++){const s=26*dt/3;b.x+=b.dx*s;b.y+=b.dy*s;b.z+=b.dz*s;
    for(const r of roaches)if(r.hp>0&&Math.hypot(b.x-r.x,b.z-r.z)<.48*r.s&&b.y<.8*r.s){r.hp--;r.hit=.1;b.l=0;burst(b.x,b.y,b.z,[.55,.5,.15],5);if(r.hp<=0){score+=r.s>1.5?50:10;burst(r.x,.3,r.z,[.4,.2,.07],16);sound(150,.2,.12,'sawtooth');if(R()<.12)pickups.push({x:r.x,z:r.z})}break}
@@ -691,13 +704,15 @@ function draw(mesh,m,t=tPlain,o){gl.uniformMatrix4fv(pr.u('Mo'),false,m);gl.bind
   gl.drawElements(gl.TRIANGLES,mesh.n,gl.UNSIGNED_INT,0);
   if(o.fur){for(let k=1;k<=o.fur;k++){gl.uniform1f(pr.u('sh'),k/o.fur);gl.drawElements(gl.TRIANGLES,mesh.n,gl.UNSIGNED_INT,0)}}return}
  gl.drawElements(gl.TRIANGLES,mesh.n,gl.UNSIGNED_INT,0)}
+/* subida: estica as mãos, agarra, puxa o corpo e solta */
+const maoSubindo=t=>({a:-2.3*ease(0,.18,t)+1.8*ease(.25,.72,t)+.5*ease(.8,1,t),abre:ease(0,.18,t)-ease(.85,1,t)});
 function world(){
  for(const s of scene)draw(s.mesh,s.m,s.t,s.o);
  const bob=Math.abs(Math.sin(P.walk))*.05*P.speed,rat=M(T(P.x,P.y+bob,P.z),RY(heading)),breathe=1+Math.sin(time*5)*.008,F={fur:26,spec:.06,gloss:10};
  const sp=P.sp||0,sl=P.sl||0,c=P.c||0,w=P.w||0,aim=P.aim||0,rl=P.rel||0,n=P.n||[0,0,0],
   root=M(T(-n[0]*n[2]*w,0,-n[1]*n[2]*w),rat),
   up=M(root,T(0,LIFT-.38*c-.14*sl+J.bob[0],0),T(0,.57,0),RX(.3*c+J.lean[0]-.12*w-1.2*sl+.28*sp),RY(rl*.35+Math.sin(P.walk)*.12*P.speed),RZ(J.roll[0]),T(0,-.57,0)),
-  arms=M(up,T(0,1.3,0),RY(rl*.65+.75*sp),RX(.2*sp+.4*sl),RX(-1.1*Math.max(P.tuck||0,P.climb?1:0)-.75*w*(1-aim)*(P.load>0?0:1)+Math.sin(P.walk*2)*.07*P.speed),T(0,-1.3,0));
+  arms=M(up,T(0,1.3,0),RY(rl*.65+.75*sp),RX(.2*sp+.4*sl),RX(-1.1*(P.climb?0:P.tuck||0)-.75*w*(1-aim)*(P.load>0?0:1)+Math.sin(P.walk*2)*.07*P.speed),T(0,-1.3,0));
  const fp=pr===main&&(cam?.ads||0)>.15;
  if(!fp){draw(body,M(up,T(0,1,0),S(breathe*.9,1,breathe*.92),T(0,-1,0)),tPlain,F);draw(faceM,M(up,T(0,1.03,-.72)),tPlain,{spec:.9,gloss:90});
  drawLegs(root,c,F);drawFace(M(up,T(0,1.03,-.72)));
@@ -705,7 +720,8 @@ function world(){
   G0=M(arms,T(0,0,-k*.45),T(0,1.17,.25),RX(-k*.5-tilt*.2+J.bob[0]*.4),RZ(tilt*.55+J.roll[0]*.5),T(0,-1.17,-.25)),
   G=G0,GG=G,
   th=t?ease(.1,.45,t)*.95-ease(.75,1.15,t)*.72-ease(1.3,1.55,t)*.23:0;
- if(!fp){
+ if(!fp&&P.climb)[[armR,.75,0],[armL,-.35,.6]].forEach(([a,ab,extra],i)=>{const h=maoSubindo(P.climb.t),puxa=Math.sin(P.climb.t*Math.PI*4+i*Math.PI)*.18*h.abre,m=M(arms,T(...a.sh),RX(h.a+extra*h.abre+puxa),RY(ab*h.abre),T(...a.sh.map(v=>-v)));draw(a.fur,m,tPlain,F);draw(a.skin,m,tSkin,{spec:.25,gloss:20})});
+ if(!fp&&!P.climb){
  draw(gunMetal,GG,tPlain,{spec:.8,gloss:40});draw(gunWood,GG,tPlain,{spec:.25,gloss:20});draw(redDot,GG,tPlain,{glow:9});
  if(!t||t<.25)draw(magM,M(GG,T(0,1.08,.49)),tPlain,{spec:.9,gloss:45});
  const A2=[[armR,GG],[armL,t?M(arms,T(...armL.sh),RX(th),T(...armL.sh.map(v=>-v))):GG]];
@@ -745,7 +761,7 @@ function frame(now){
  gl.uniformMatrix4fv(pr.u('VP'),false,mul(persp(fov,asp,.1,80),mul(RZ(roll),look(eye,at))));view=menu?null:{eye,at,fov,asp,roll};gl.uniformMatrix4fv(pr.u('LM'),false,LM);gl.uniform1i(pr.u('T'),0);gl.uniform1i(pr.u('SM'),1);gl.uniform3fv(pr.u('eye'),eye);gl.uniform3fv(pr.u('lamp'),LAMP);gl.uniform1f(pr.u('furLen'),1);
  gl.uniform3f(pr.u('flash'),P.x+Math.sin(heading)*.9,P.y+1.45,P.z+Math.cos(heading)*.9);gl.uniform1f(pr.u('flashI'),flashI);
  world();
- if(!menu){const q=[P.x+fx*7,P.y+1,P.z+fz*7,1].map((v,i)=>i<3?v+(at[i]-v)*aa:v),V=mul(persp(fov,asp,.1,80),mul(RZ(roll),look(eye,at))),h=i=>V[i]*q[0]+V[4+i]*q[1]+V[8+i]*q[2]+V[12+i];$('cross').style.top=(.5-h(1)/h(3)*.5)*100+'%';$('cross').style.left=(.5+h(0)/h(3)*.5)*100+'%';if(porCursor()&&!on('aim')){$('cross').style.left=mira.x*100+'%';$('cross').style.top=mira.y*100+'%'}}
+ if(!menu){const q=[...miraLivre(),1].map((v,i)=>i<3?v+(at[i]-v)*aa:v),V=mul(persp(fov,asp,.1,80),mul(RZ(roll),look(eye,at))),h=i=>V[i]*q[0]+V[4+i]*q[1]+V[8+i]*q[2]+V[12+i];$('cross').style.top=(.5-h(1)/h(3)*.5)*100+'%';$('cross').style.left=(.5+h(0)/h(3)*.5)*100+'%';if(porCursor()&&!on('aim')){$('cross').style.left=mira.x*100+'%';$('cross').style.top=mira.y*100+'%'}}
  draw(lampBulb,T(...LAMP),tPlain,{glow:12});draw(lampCord,T(...LAMP));
  for(const b of bullets){const c=Math.min(.7,(1-b.l)*9);if(c>.02)draw(bulletM,M(T(b.x-b.dx*c,b.y-b.dy*c,b.z-b.dz*c),RY(Math.atan2(b.dx,b.dz)),RX(-Math.asin(clamp(b.dy,-1,1))),S(1,1,c/.7)),tPlain,{glow:5})}
  for(const b of bits)draw(bit,M(T(b.x,b.y,b.z),RY(b.l*9),RX(b.l*13)),tPlain,{tint:b.c,glow:b.c[0]>.9?6:0});
