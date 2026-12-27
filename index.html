@@ -722,7 +722,7 @@ function frame(now){
  else{cam=cam||{yaw,pitch,x:P.x,y:P.y,z:P.z};const k=1-Math.exp(-dt*14),f=1-Math.exp(-dt*7);
   cam.yaw+=(yaw-cam.yaw)*k;cam.pitch+=(pitch-cam.pitch)*k;cam.x+=(P.x-cam.x)*f;cam.y+=(P.y-cam.y)*f;cam.z+=(P.z-cam.z)*f;
   const d=6.4,c=Math.cos(cam.pitch)*d,cx=Math.sin(cam.yaw),cz=Math.cos(cam.yaw);eye=[clamp(cam.x-cx*c,-A+.4,A-.4),Math.max(.45,1.3+Math.sin(cam.pitch)*d+cam.y*.9),clamp(cam.z-cz*c,-A+.4,A-.4)];at=[cam.x+cx*3.5+(R()-.5)*shake,1.1+cam.y*.9+(R()-.5)*shake,cam.z+cz*3.5];for(const v of [eye,at]){v[0]=clamp(v[0]-cz*1.1,-A+.4,A-.4);v[2]=clamp(v[2]+cx*1.1,-A+.4,A-.4)}
-   cam.ads=clamp((cam.ads||0)+((on('aim')||fpOn())&&!P.climb?dt:-dt)*5,0,1);const a=cam.ads*cam.ads*(3-2*cam.ads);
+   cam.ads=clamp((cam.ads||0)+(on('aim')||fpOn()?dt:-dt)*5,0,1);const a=cam.ads*cam.ads*(3-2*cam.ads);
    if(a){const yw=cam.yaw+(yaw-cam.yaw)*a,vp=pitch-.2,sx=Math.sin(yw),sz=Math.cos(yw),e1=[P.x+sx*.15,P.y+1.74-.38*(P.c||0),P.z+sz*.15],a1=[e1[0]+sx*Math.cos(vp)*7,e1[1]-Math.sin(vp)*7,e1[2]+sz*Math.cos(vp)*7];eye=eye.map((v,i)=>v+(e1[i]-v)*a);at=at.map((v,i)=>v+(a1[i]-v)*a)}}
  let roll=0;
  if(!menu&&cam.ads){const a=cam.ads,passo=P.slide>0||P.air?0:P.speed||0,dy=(Math.abs(Math.sin(P.walk))*(P.run?.09:.045)*passo-Math.abs(P.lean||0)*.05)*a;roll=BC.roll*a;
