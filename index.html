@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Rato Atirador 3D</title>
-<meta name="claude:search" content="Jogo de tiro 3D em terceira pessoa em que você é um rato em pé com uma arma nas mãos. Enfrente ondas de baratas num porão iluminado por uma lâmpada. Funciona com toque, controle ou teclado e mouse, e a engrenagem permite remapear os botões.">
+<meta name="claude:search" content="Jogo de tiro 3D em terceira pessoa em que você é um rato em pé com uma arma nas mãos. Enfrente ondas de gatos atiradores num porão iluminado por uma lâmpada. Funciona com toque, controle ou teclado e mouse, e a engrenagem permite remapear os botões.">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#0b0806;color:#f4e6cc;font:600 15px system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}
 canvas{display:block;width:100%;height:100%}
@@ -72,9 +72,9 @@ canvas{display:block;width:100%;height:100%}
 <div id="cross"></div>
 <div id="stick"><div id="knob"></div></div>
 <button id="climb">SUBIR</button><button id="duck">AGACHAR</button><button id="reload">PENTE</button><button id="fire">ATIRAR</button>
-<button id="rein" aria-label="Reiniciar jogo">↻</button><button id="gear" aria-label="Configurar controles">⚙</button><div id="cfg"></div>
+<button id="rein" aria-label="Reiniciar jogo">↻</button><button id="bots">Bots: ligados</button><button id="gear" aria-label="Configurar controles">⚙</button><div id="cfg"></div>
 <div id="padmsg" style="display:none">🎮 Ligue o controle e aperte qualquer botão</div>
-<div id="menu"><div class="studio">MasterLotus apresenta</div><h1 id="title">Rato Atirador</h1><p id="msg">As baratas invadiram o porão. Só um rato armado pode dar um jeito nisso.</p>
+<div id="menu"><div class="studio">MasterLotus apresenta</div><h1 id="title">Rato Atirador</h1><p id="msg">Os gatos invadiram o porão, e estão armados. Só um rato armado pode dar um jeito nisso.</p>
 <button id="go">Jogar</button><button id="opt">Controles e vídeo</button><button id="credBtn">Créditos</button><div class="by">Um jogo de Carlos Pereira Sales</div></div>
 <div id="cred"><h2>MASTERLOTUS</h2>
 <p><i>CRIAÇÃO E DIREÇÃO</i>Carlos Pereira Sales</p>
@@ -100,6 +100,8 @@ canvas{display:block;width:100%;height:100%}
 #wrap.jogando.toque #fire,#wrap.jogando.toque #climb,#wrap.jogando.toque #duck,#wrap.jogando.toque #reload,#wrap.jogando.toque #stick,#wrap.jogando.toque #gear{display:block}
 #rein{display:none;position:fixed;z-index:2;left:calc(62px + env(safe-area-inset-left));top:calc(52px + env(safe-area-inset-top));height:40px;min-width:40px;padding:0 10px;border-radius:20px;border:1px solid #ffe2a866;background:#0008;color:#f0cf85;font:600 18px system-ui}
 #wrap.jogando.livre #rein,#wrap.jogando.toque #rein{display:block}
+#bots{display:none;position:fixed;z-index:2;left:calc(14px + env(safe-area-inset-left));top:calc(98px + env(safe-area-inset-top));padding:7px 12px;border-radius:20px;border:1px solid #ffe2a866;background:#0008;color:#f0cf85;font:600 13px system-ui}
+#wrap.jogando.livre #bots,#wrap.jogando.toque #bots{display:block}
 </style>
 <div id="travamsg" style="display:none;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:6px 14px;border-radius:20px;background:#000b;color:#f0cf85;font:600 13px system-ui;white-space:nowrap;pointer-events:none">Clique na tela para ativar o mouse</div>
 <div id="splash"><svg viewBox="0 0 130 95" fill="none" stroke="#f0cf85" stroke-width="2.5" stroke-linejoin="round">
@@ -361,15 +363,19 @@ function tailSim(dt){const h=heading,n=P.n||[0,0,0],w=P.w||0,bx=-Math.sin(h),bz=
  let sm=TP;for(let i=0;i<4;i++)sm=sm.map((q,k)=>k&&k<TN-1?q.map((v,j)=>(sm[k-1][j]+2*v+sm[k+1][j])/4):q);
  return tailGeo(sm)}
 tail=tailGeo(TP).build();
-/* ---------- barata ---------- */
-const shell=[.3,.11,.035],dark=[.12,.05,.02];
-const rb=new Geo();rb.ell([0,.2,-.1],[.25,.11,.46],dark,0,18,12);
-for(const s of [-1,1]){rb.ell([s*.1,.27,-.14],[.15,.07,.47],(p)=>mix(shell,[.5,.22,.06],Math.abs(Math.sin(p[2]*30+p[0]*60))*.3),0,18,14);
- rb.tube([[s*.07,.25,.52],[s*.2,.42,.78],[s*.42,.44,.95],[s*.66,.3,1.02]],t=>.012*(1-t*.7),dark,4);
- rb.ell([s*.11,.22,.47],[.045,.045,.045],[.02,.01,.01])}
-rb.ell([0,.27,.3],[.21,.1,.17],[.42,.18,.05]).ell([0,.2,.46],[.12,.09,.11],dark);
-const roachB=rb.build();
-const roachL=[0,1].map(k=>{const g=new Geo();[.25,.02,-.22].forEach((z,i)=>{const s=(i+k)%2?1:-1,f=.16-i*.2;g.tube([[s*.15,.2,z],[s*.42,.33,z+f*.5],[s*.55,.14,z+f],[s*.68,.015,z+f*1.5]],t=>.035*(1-t*.75),dark,5)});return g.build()});
+/* ---------- gato atirador ---------- */
+const GATO_H=1.55,CORES=[[[.85,.45,.14],[.97,.86,.68]],[[.34,.35,.38],[.82,.82,.84]],[[.07,.065,.07],[.5,.48,.46]]];
+const peludo=g=>{for(let i=11;i<g.v.length;i+=STR)g.v[i]=.03;return g.build()};
+const gatos=CORES.map(([c,cl])=>{const g=new Geo();
+ g.ell([0,.68,0],[.3,.42,.26],c,0,18,14);g.ell([0,1.18,.03],[.29,.25,.25],c,0,18,14);
+ for(const l of [-1,1]){g.tube([[l*.14,1.33,0],[l*.19,1.47,0],[l*.22,1.6,0]],t=>.11*(1-t)+.004,c,8);g.tube([[l*.24,.86,.05],[l*.27,.8,.3],[l*.07,.86,.46]],t=>.085-.02*t,c,9);g.ell([l*.07,.86,.47],[.08,.07,.085],cl);g.ell([l*.1,1.1,.23],[.11,.085,.08],cl)}
+ g.ell([0,.66,.11],[.21,.31,.19],cl);g.tube([[0,.45,-.2],[0,.35,-.52],[.1,.6,-.7],[.14,1,-.66],[.08,1.2,-.55]],t=>.085-.035*t,c,9);return peludo(g)});
+const rosto=(()=>{const g=new Geo();for(const l of [-1,1]){g.ell([l*.11,1.23,.245],[.066,.056,.035],[1,.82,.1]);g.ell([l*.11,1.23,.278],[.013,.047,.012],[.02,.02,.02]);g.tube([[l*.19,1.45,.055],[l*.21,1.55,.03]],t=>.035*(1-t)+.002,[.9,.5,.52],6);
+  for(const k of [-1,0,1])g.tube([[l*.1,1.11,.3],[l*.42,1.11+k*.05,.24]],.004,[.95,.95,.95],4)}
+ g.ell([0,1.14,.31],[.034,.026,.025],[.85,.38,.42]);return g.build()})();
+const pe=(()=>{const g=new Geo();g.tube([[0,.45,0],[0,.22,.03],[0,.07,0]],t=>.11-.035*t,[.75,.72,.68],9);g.ell([0,.06,.08],[.1,.07,.16],[.92,.9,.86]);return g.build()})();
+const armaG=new Geo().box(.09,.13,.46,[.16,.16,.18],1,[0,.93,.55]).box(.05,.05,.3,[.1,.1,.11],1,[0,.96,.9]).box(.07,.2,.1,[.34,.2,.1],1,[0,.8,.5]).build();
+
 /* ---------- cenário ---------- */
 const A=16,scene=[],solids=[];
 const add=(mesh,m,t=tPlain,o={})=>scene.push({mesh,m,t,o});
@@ -415,10 +421,10 @@ const LAMP=[-2,5.2,-3];
 const bulletM=new Geo().ell([0,0,0],[.009,.009,.7],[1,.55,.12],0,8,8).build(),bit=new Geo().ell([0,0,0],[.06,.04,.07],[1,1,1],0,6,4).build();
 const dust=Array.from({length:70},()=>[R()*14-7,R()*5,R()*14-7,R()*9]),mote=new Geo().ell([0,0,0],[.008,.008,.008],[1,.85,.6],0,5,4).build();
 /* ---------- estado ---------- */
-let P,roaches,bullets,bits,pickups,wave,score,play=false,yaw=Math.PI,pitch=.26,flashI=0,time=0,shake=0,heading=Math.PI,cam=null;
-function reset(){restaurarCaixas();P={x:0,y:0,z:4,vy:0,hp:100,ammo:30,load:0,walk:0,speed:0,cool:0,hurt:0};roaches=[];bullets=[];bits=[];props=[];pickups=[{x:-3,z:-2},{x:8,z:2}];wave=0;score=0;yaw=heading=Math.PI;cam=null}
+let tiros=[],bots=true,P,roaches,bullets,bits,pickups,wave,score,play=false,yaw=Math.PI,pitch=.26,flashI=0,time=0,shake=0,heading=Math.PI,cam=null;
+function reset(){tiros=[];restaurarCaixas();P={x:0,y:0,z:4,vy:0,hp:100,ammo:30,load:0,walk:0,speed:0,cool:0,hurt:0};roaches=[];bullets=[];bits=[];props=[];pickups=[{x:-3,z:-2},{x:8,z:2}];wave=0;score=0;yaw=heading=Math.PI;cam=null}
 reset();
-function newWave(){wave++;for(let i=0;i<Math.min(10,2+wave);i++){const s=R()*4|0,u=R()*26-13;const [x,z]=[[u,-14.5],[u,14.5],[-14.5,u],[14.5,u]][s];roaches.push({x,z,a:0,s:.8+R()*.5+(wave>2&&!i?1:0),v:1.2+R()*.6+Math.min(wave,8)*.1,ph:R()*9,hit:0})}for(const r of roaches)r.hp=r.s>1.5?8:2}
+function newWave(){wave++;tiros=[];if(!bots)return;for(let i=0;i<Math.min(6,1+wave);i++){const k=R()*4|0,u=R()*26-13;const [x,z]=[[u,-14],[u,14],[-14,u],[14,u]][k],chefe=wave>2&&!i;roaches.push({x,z,a:0,s:chefe?1.45:.95+R()*.2,v:2.8+Math.min(wave,8)*.2,ph:R()*9,hit:0,hp:chefe?10:4,cor:chefe?2:R()*3|0,st:'ir',t:0,preso:0,lado:1,anda:0,flash:0,balas:0})}}
 let ac,akBuf,akOut;
 /* tiro de AK: estalo, corpo grave, batida do ferrolho e eco do porão */
 function shot(){if(!ac)return;
@@ -479,7 +485,7 @@ addEventListener('mouseout',e=>{if(!e.relatedTarget){mira.dentro=false;mira.px=n
 function acharAlvo(cx=mira.x,cy=mira.y){const {eye,at,fov,asp,roll}=view,f=norm(sub(at,eye)),rt=norm(cross(f,[0,1,0])),up=cross(rt,f),t=Math.tan(fov/2),sx=(cx*2-1)*t*asp,sy=(1-cy*2)*t,cr=Math.cos(roll),sr=Math.sin(roll),rX=sx*cr+sy*sr,rY=sy*cr-sx*sr,
   d=norm(f.map((v,i)=>v+rt[i]*rX+up[i]*rY)),min=Math.max(.3,Math.hypot(eye[0]-P.x,eye[2]-P.z)+.6);
  let q;for(let k=min;k<45;k+=.08){q=eye.map((v,i)=>v+d[i]*k);const [x,y,z]=q;
-  if(y<=0||Math.abs(x)>=A||Math.abs(z)>=A||roaches.some(o=>y<.8*o.s&&Math.hypot(x-o.x,z-o.z)<.45*o.s)||solids.some(so=>y<so[3].h&&surf(so,x,z).d<0))break}
+  if(y<=0||Math.abs(x)>=A||Math.abs(z)>=A||roaches.some(o=>y<GATO_H*o.s&&Math.hypot(x-o.x,z-o.z)<.45*o.s)||solids.some(so=>y<so[3].h&&surf(so,x,z).d<0))break}
  return q}
 /* mira livre: a bala vai para onde você aponta, sem puxar para o inimigo */
 function miraLivre(){const my=P.y+1.44-.38*(P.c||0),q=[P.x+Math.sin(yaw)*7,P.y+.3-(pitch-.26)*4,P.z+Math.cos(yaw)*7];
@@ -520,6 +526,7 @@ function render(focus){const m=conf[tab],kb=tab=='kb';
  
  ${kb?'':'<p id="diag"></p>'}
  ${wave?'<p><button data-rei>Reiniciar jogo</button></p>':''}
+ <p><button data-bots>${bots?'Bots: ligados':'Bots: desligados'}</button></p>
  <p><button data-teste>Testar mouse</button></p>
  <p><button data-def>Restaurar padrão</button> <button data-x class="on">${resume?'Voltar ao jogo':'Voltar'}</button></p></div>`;
  if(focus)$('cfg').querySelector(`[data-a="${focus}"]`)?.focus()}
@@ -527,7 +534,7 @@ function openCfg(){if(isOpen())return;resume=play;play=false;for(const k in keys
 function closeCfg(){listen=null;$('cfg').style.display='none';play=resume;document.activeElement?.blur()}
 $('gear').onclick=e=>{e.currentTarget.blur();openCfg()};
 $('cfg').onclick=e=>{const b=e.target.closest('button');if(!b||performance.now()-listenAt<300)return;const d=b.dataset;
- if('rei'in d){confirmar(e.target.closest('button'),()=>{reiniciar();travar()});return}if('teste'in d){testarMouse();return}if(d.t){tab=d.t;listen=null}else if(d.a){listen={d:tab,a:d.a}}else if('as'in d)conf.assist=!conf.assist;else if('inv'in d)conf.inv=!conf.inv;else if('def'in d){conf=copy(DEF);listen=null}else if('x'in d){closeCfg();if(play)travar();return}save();render(d.a)};
+ if('bots'in d){alternarBots();return}if('rei'in d){confirmar(e.target.closest('button'),()=>{reiniciar();travar()});return}if('teste'in d){testarMouse();return}if(d.t){tab=d.t;listen=null}else if(d.a){listen={d:tab,a:d.a}}else if('as'in d)conf.assist=!conf.assist;else if('inv'in d)conf.inv=!conf.inv;else if('def'in d){conf=copy(DEF);listen=null}else if('x'in d){closeCfg();if(play)travar();return}save();render(d.a)};
 $('cfg').oninput=e=>{conf[e.target.dataset.s]=+e.target.value;$('fovv').textContent=conf.fov;save()};
 const stop=e=>{e.preventDefault();e.stopImmediatePropagation()};
 addEventListener('keydown',e=>{if(listen){stop(e);if(e.code=='Escape'){listen=null;render()}else if(listen.d=='kb')assign(e.code);return}
@@ -628,6 +635,7 @@ function reiniciar(){setDuck(false);reset();newWave();firing=mouseFire=false;lis
 function confirmar(b,fazer){if(b.dataset.ok){clearTimeout(b.tm);delete b.dataset.ok;b.textContent=b.dataset.txt;fazer();return}
  b.dataset.ok=1;b.dataset.txt=b.textContent;b.textContent='Reiniciar?';b.tm=setTimeout(()=>{delete b.dataset.ok;b.textContent=b.dataset.txt},2500)}
 $('rein').onclick=e=>{e.currentTarget.blur();confirmar(e.currentTarget,()=>{reiniciar();if(e.isTrusted)travar()})};
+$('bots').onclick=e=>{e.currentTarget.blur();alternarBots();if(e.isTrusted)travar()};
 /* ---------- abertura e créditos ---------- */
 const skip=()=>{const e=$('splash');e.style.opacity=0;e.style.pointerEvents='none';setTimeout(()=>e.style.display='none',800)};
 $('splash').onclick=skip;setTimeout(skip,4200);
@@ -669,6 +677,33 @@ function stepClimb(dt){const C=P.climb;P.guarda=1;C.t+=dt/C.dur;const t=Math.min
  P.y=C.y0+(C.h-C.y0)*up+Math.sin(fw*Math.PI)*.12;P.x=C.x0+(C.x1-C.x0)*fw;P.z=C.z0+(C.z1-C.z0)*fw;P.speed=.8;P.walk+=dt*11;P.vy=0;P.w=0;P.c=0;
  if(t>=1){P.climb=null;P.y=C.h;sound(120,.08,.08,'triangle')}}
 const burst=(x,y,z,c,n)=>{for(let i=0;i<n;i++)bits.push({x,y,z,vx:R()*4-2,vy:R()*3+1,vz:R()*4-2,l:.5+R()*.5,c})};
+/* ---------- inteligência dos gatos: procuram cobertura, espiam, atiram e voltam ---------- */
+
+const vazio=(x,z,m)=>Math.abs(x)<A-.8&&Math.abs(z)<A-.8&&!solids.some(so=>surf(so,x,z).d<m);
+function ve(x,y,z,tx,ty,tz){const n=Math.ceil(Math.hypot(tx-x,tz-z)/.25);for(let i=1;i<n;i++){const k=i/n,px=x+(tx-x)*k,py=y+(ty-y)*k,pz=z+(tz-z)*k;if(solids.some(so=>py<so[3].h&&surf(so,px,pz).d<0))return false}return true}
+function cobertura(r){let melhor=null,nota=1e9;for(const so of solids){if(so[3].h<1.2)continue;const [x,z,raio]=so,d=Math.hypot(x-P.x,z-P.z)||1,ux=(x-P.x)/d,uz=(z-P.z)/d,cx=x+ux*(raio+.8),cz=z+uz*(raio+.8);
+  if(!vazio(cx,cz,.35)||roaches.some(o=>o!==r&&o.cob&&Math.hypot(o.cob.x-cx,o.cob.z-cz)<1.4))continue;
+  const n=Math.hypot(cx-r.x,cz-r.z)+Math.abs(Math.hypot(cx-P.x,cz-P.z)-8)*.6+R()*3;if(n<nota){nota=n;melhor={x:cx,z:cz,so,ux,uz,raio}}}return melhor}
+function espiar(r){const c=r.cob;for(const l of R()<.5?[1,-1]:[-1,1])for(const e of [.6,1.2]){const x=c.x-c.uz*l*(c.raio+e),z=c.z+c.ux*l*(c.raio+e);if(vazio(x,z,.3)&&ve(x,r.s,z,P.x,P.y+1.1,P.z))return {x,z}}return null}
+function andar(r,x,z,dt){const dx=x-r.x,dz=z-r.z,d=Math.hypot(dx,dz);if(d<.2)return true;
+ const base=Math.atan2(dx,dz);let a=base;for(const g of [0,.6,-.6,1.2,-1.2,1.8,-1.8,2.5]){a=base+g*r.lado;if(vazio(r.x+Math.sin(a)*Math.min(.8,d),r.z+Math.cos(a)*Math.min(.8,d),.25))break}
+ const v=Math.min(d,r.v*dt);r.x+=Math.sin(a)*v;r.z+=Math.cos(a)*v;r.ph+=v;r.anda=1;r.a=a;return false}
+function atirar(r){const y=.96*r.s,x=r.x+Math.sin(r.a)*.8,z=r.z+Math.cos(r.a)*.8,erro=.04+(P.speed||0)*.05,d=norm([P.x-x,P.y+1.1-.4*(P.c||0)-y,P.z-z]).map(v=>v+(R()-.5)*erro);
+ tiros.push({x,y,z,dx:d[0],dy:d[1],dz:d[2],l:2,dano:r.s>1.3?9:5});r.flash=.06;sound(260+R()*60,.08,.05,'square')}
+function pensar(r,dt){r.hit-=dt;r.flash-=dt;r.t-=dt;r.anda=0;r.preso+=dt;
+ const vejo=ve(r.x,r.s,r.z,P.x,P.y+1.1-.4*(P.c||0),P.z),dist=Math.hypot(P.x-r.x,P.z-r.z),mira=Math.atan2(P.x-r.x,P.z-r.z);
+ if(!r.cob||!solids.includes(r.cob.so)||(r.st!='ir'&&dist<3.5)||r.preso>7){r.cob=cobertura(r);r.st='ir';r.preso=0;r.lado=R()<.5?1:-1}
+ if(r.st=='ir'){const chegou=r.cob?andar(r,r.cob.x,r.cob.z,dt):dist<8&&vejo||andar(r,P.x,P.z,dt);if(chegou){r.st='esconde';r.t=.5+R()*1.1;r.preso=0}}
+ else if(r.st=='esconde'){r.a=mira;if(r.t<=0){r.alvo=r.cob&&espiar(r);if(r.alvo||vejo){r.st='espia';r.balas=2+(R()*3|0);r.t=.35}else{r.cob=null}}}
+ else if(r.st=='espia'){if(!r.alvo||andar(r,r.alvo.x,r.alvo.z,dt)){r.a=mira;r.preso=0;if(r.t<=0){if(vejo&&r.balas>0){atirar(r);r.balas--;r.t=.3}else{r.st='ir'}}}else r.t=Math.max(r.t,.25)}
+ for(const o of roaches)if(o!==r){const ox=r.x-o.x,oz=r.z-o.z,q=Math.hypot(ox,oz);if(q<.9&&q>0){r.x+=ox/q*dt;r.z+=oz/q*dt}}
+ collide(r,.35*r.s)}
+function balasInimigas(dt){for(const b of tiros){for(let k=0;k<3&&b.l>0;k++){const p=14*dt/3;b.x+=b.dx*p;b.y+=b.dy*p;b.z+=b.dz*p;
+   if(Math.hypot(b.x-P.x,b.z-P.z)<.45&&b.y>P.y&&b.y<P.y+1.9-.7*(P.c||0)){P.hp-=b.dano;P.hurt=.7;shake=.12;b.l=0;sound(90,.2,.18);break}
+   const so=solids.find(so=>b.y<so[3].h&&surf(so,b.x,b.z).d<0);if(so||b.y<0||Math.abs(b.x)>A||Math.abs(b.z)>A){b.l=0;if(so?.cx)acertarCaixa(so.cx,b);burst(b.x,Math.max(.05,b.y),b.z,[1,.4,.2],3)}}
+  b.l-=dt}tiros=tiros.filter(b=>b.l>0)}
+function alternarBots(){bots=!bots;if(bots){if(wave){wave--;newWave()}}else{roaches=[];tiros=[];P.rest=0}
+ for(const b of document.querySelectorAll('[data-bots],#bots'))b.textContent=bots?'Bots: ligados':'Bots: desligados'}
 function update(dt){
  if(porCursor())mouseJogo(dt);else{mira.alvo=null;mira.mirando=false;
   if(fpOn()&&!travado()&&!padUso&&mira.dentro&&mira.px!==null){const b=v=>v<.015?-1:v>.985?1:0;yaw-=b(mira.x)*2.2*conf.ms*dt}}
@@ -712,20 +747,17 @@ function update(dt){
   if(!T0&&fpOn()&&view){const C=acharAlvo(.5,.5),perto=Math.hypot(C[0]-P.x,C[2]-P.z)<1.6;[dx,dy,dz]=norm(sub(C,perto?[P.x+P.lx,my,P.z+P.lz]:[mx,my,mz]))}
   bullets.push({x:mx,y:my,z:mz,dx,dy,dz,l:1});flashI=4;shake=.04;shot()}
  for(const b of bullets){for(let k=0;k<3&&b.l>0;k++){const s=26*dt/3;b.x+=b.dx*s;b.y+=b.dy*s;b.z+=b.dz*s;
-   for(const r of roaches)if(r.hp>0&&Math.hypot(b.x-r.x,b.z-r.z)<.48*r.s&&b.y<.8*r.s){r.hp--;r.hit=.1;b.l=0;burst(b.x,b.y,b.z,[.55,.5,.15],5);if(r.hp<=0){score+=r.s>1.5?50:10;burst(r.x,.3,r.z,[.4,.2,.07],16);sound(150,.2,.12,'sawtooth');if(R()<.12)pickups.push({x:r.x,z:r.z})}break}
+   for(const r of roaches)if(r.hp>0&&Math.hypot(b.x-r.x,b.z-r.z)<.4*r.s&&b.y<GATO_H*r.s){r.hp--;r.hit=.1;b.l=0;burst(b.x,b.y,b.z,[.9,.5,.3],5);if(r.hp<=0){score+=r.s>1.3?50:10;burst(r.x,.3,r.z,[.4,.2,.07],16);sound(650,.3,.12,'sawtooth');if(R()<.12)pickups.push({x:r.x,z:r.z})}break}
    const alvo=b.l>0&&solids.find(so=>b.y<so[3].h&&surf(so,b.x,b.z).d<0);
    if(alvo?.cx)acertarCaixa(alvo.cx,b);
    if(b.l>0&&(b.y<0||Math.abs(b.x)>A||Math.abs(b.z)>A||alvo)){b.l=0;burst(b.x,Math.max(b.y,.05),b.z,[1,.65,.25],4)}}
   b.l-=dt}
  bullets=bullets.filter(b=>b.l>0);roaches=roaches.filter(r=>r.hp>0);
- for(const r of roaches){const dx=P.x-r.x,dz=P.z-r.z,d=Math.hypot(dx,dz);const hid=hidden(r);if(!hid){r.sx=P.x;r.sz=P.z}else if(r.sx===undefined){r.sx=r.x;r.sz=r.z}
-  const lost=hid&&Math.hypot(r.sx-r.x,r.sz-r.z)<1;let a=lost?r.a+Math.sin(time+r.ph*.1):Math.atan2(r.sx-r.x,r.sz-r.z)+Math.sin(time*2+r.ph)*.5*(d>2);r.a+=Math.atan2(Math.sin(a-r.a),Math.cos(a-r.a))*Math.min(1,dt*6);r.hit-=dt;
-  const near=d<.6+.3*r.s;if(!near){r.x+=Math.sin(r.a)*r.v*dt;r.z+=Math.cos(r.a)*r.v*dt;r.ph+=dt*r.v*2}
-  for(const o of roaches)if(o!==r){const ox=r.x-o.x,oz=r.z-o.z,q=Math.hypot(ox,oz);if(q<.7&&q>0){r.x+=ox/q*dt;r.z+=oz/q*dt}}
-  collide(r,.3*r.s);if(near&&P.y<.4&&P.hurt<=0){P.hp-=8*r.s;P.hurt=.7;shake=.15;sound(90,.25,.2)}}
+ for(const r of roaches)pensar(r,dt);
+ balasInimigas(dt);
  pickups=pickups.filter(c=>{if(P.hp<100&&Math.hypot(P.x-c.x,P.z-c.z)<.9){P.hp=Math.min(100,P.hp+30);sound(900,.2,.08,'sine');return false}return true});
  /* descanso entre as ondas */
- if(!roaches.length){
+ if(bots&&!roaches.length){
   if(!(P.rest>0)){P.rest=8;if(R()<.8)pickups.push({x:R()*20-10,z:R()*20-10});P.hp=Math.min(100,P.hp+10)}
   else if((P.rest-=dt)<=0){P.rest=0;newWave()}}
  if(P.hp<=0){P.hp=0;play=false;mouseFire=firing=false;soltar();$('title').textContent='Fim de jogo';$('msg').textContent=`Você chegou à onda ${wave} com ${score} pontos.`;$('go').textContent='Jogar de novo';$('menu').style.display='flex'}}
@@ -765,7 +797,11 @@ function world(){
  }
  for(const o of props)draw(o.m,M(T(o.x,o.y,o.z),RY(o.a),RX(o.r)),tPlain,{spec:1.4,gloss:50});
  if(!fp)for(const e of ears)draw(e.m,M(up,T(e.s*.135,1.85,.04),RY(e.s*.3),RZ(-e.s*.5+J.earZ[0]*.4),RX(-.15+J.earX[0]*.45)),tPlain,{spec:.15,gloss:15});
- for(const r of roaches){const m=M(T(r.x,0,r.z),RY(r.a),S(r.s)),o={spec:1.6,gloss:70,tint:r.hit>0?[4,3,2]:[1,1,1]};draw(roachB,m,tPlain,o);roachL.forEach((g,k)=>draw(g,M(m,RY(Math.sin(r.ph*7+k*Math.PI)*.22)),tPlain,o))}
+ for(const r of roaches){const m=M(T(r.x,0,r.z),RY(r.a),S(r.s)),tint=r.hit>0?[3,2,2]:[1,1,1];
+  draw(gatos[r.cor],m,tPlain,{fur:14,spec:.05,gloss:10,tint});draw(rosto,m,tPlain,{spec:.8,gloss:60,glow:.35,tint});draw(armaG,m,tPlain,{spec:.8,gloss:40});
+  [-1,1].forEach(l=>draw(pe,M(m,T(l*.15,0,0),T(0,.45,0),RX(Math.sin(r.ph*3)*.6*l*r.anda),T(0,-.45,0)),tPlain,{tint}));
+  if(r.flash>0)draw(flashM,M(m,T(0,.96,1.08),RZ(time*40),S(.7)),tPlain,{glow:14})}
+ for(const b of tiros)draw(bulletM,M(T(b.x,b.y,b.z),RY(Math.atan2(b.dx,b.dz)),RX(-Math.asin(clamp(b.dy,-1,1))),S(1.8,1.8,.8)),tPlain,{glow:6,tint:[1,.35,.2]});
  for(const c of pickups)draw(cheese,M(T(c.x,.15+Math.sin(time*3)*.08,c.z),RY(time),S(.9)),tCheese,{spec:.25,gloss:20,glow:.25,bump:.04});}
 function frame(now){
  const dt=Math.min(.05,(now-(frame.t||now))/1000);frame.t=now;time+=dt;pollPad(dt);$('wrap').style.cursor=play?'none':'';$('wrap').classList.toggle('jogando',play);$('wrap').classList.toggle('livre',!travado());$('travamsg').style.display=play&&!pc&&!$('wrap').classList.contains('toque')?'':'none';if(play){update(dt);physics(dt);stepProps(dt);mood(dt)}
@@ -799,7 +835,7 @@ function frame(now){
  for(const b of bullets){const c=Math.min(.7,(1-b.l)*9);if(c>.02)draw(bulletM,M(T(b.x-b.dx*c,b.y-b.dy*c,b.z-b.dz*c),RY(Math.atan2(b.dx,b.dz)),RX(-Math.asin(clamp(b.dy,-1,1))),S(1,1,c/.7)),tPlain,{glow:5})}
  for(const b of bits)draw(bit,M(T(b.x,b.y,b.z),RY(b.l*9),RX(b.l*13)),tPlain,{tint:b.c,glow:b.c[0]>.9?6:0});
  for(const d of dust)draw(mote,T(P.x+d[0]+Math.sin(time*.3+d[3])*.5,(d[1]+time*.06)%5,P.z+d[2]+Math.cos(time*.25+d[3])*.5),tPlain,{glow:1.5});
- $('hp').style.width=P.hp+'%';$('info').textContent=!wave?'':P.rest>0?`Descanse! Próxima onda em ${Math.ceil(P.rest)}s`:`${P.load>0?'Recarregando':'Balas '+(P.ammo??30)+'/30'} · Onda ${wave} · ${score} pts · ${roaches.length} baratas${roaches.length&&roaches.every(hidden)?' · Escondido':''}`;
+ $('hp').style.width=P.hp+'%';$('info').textContent=!wave?'':P.rest>0?`Descanse! Próxima onda em ${Math.ceil(P.rest)}s`:`${P.load>0?'Recarregando':'Balas '+(P.ammo??30)+'/30'} · Onda ${wave} · ${score} pts · ${bots?roaches.length+' gatos':'sem bots'}`;
  $('vig').style.boxShadow=P.hurt>.4?'inset 0 0 90px #c0180088':'none';$('cross').style.display=wave&&!((cam?.adsm||0)>.8&&!(P.nw>.3))?'':'none';$('cross').style.transform=P.cool>.05?'scale(1.25)':'';
  if(!menu&&aa>.15)viewModel(eye,at,asp);
  requestAnimationFrame(frame)}
