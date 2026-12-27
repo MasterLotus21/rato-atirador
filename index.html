@@ -366,15 +366,47 @@ tail=tailGeo(TP).build();
 /* ---------- gato atirador ---------- */
 const GATO_H=1.55,CORES=[[[.85,.45,.14],[.97,.86,.68]],[[.34,.35,.38],[.82,.82,.84]],[[.07,.065,.07],[.5,.48,.46]]];
 const peludo=g=>{for(let i=11;i<g.v.length;i+=STR)g.v[i]=.03;return g.build()};
-const gatos=CORES.map(([c,cl])=>{const g=new Geo();
- g.ell([0,.68,0],[.3,.42,.26],c,0,18,14);g.ell([0,1.18,.03],[.29,.25,.25],c,0,18,14);
- for(const l of [-1,1]){g.tube([[l*.14,1.33,0],[l*.19,1.47,0],[l*.22,1.6,0]],t=>.11*(1-t)+.004,c,8);g.tube([[l*.24,.86,.05],[l*.27,.8,.3],[l*.07,.86,.46]],t=>.085-.02*t,c,9);g.ell([l*.07,.86,.47],[.08,.07,.085],cl);g.ell([l*.1,1.1,.23],[.11,.085,.08],cl)}
- g.ell([0,.66,.11],[.21,.31,.19],cl);g.tube([[0,.45,-.2],[0,.35,-.52],[.1,.6,-.7],[.14,1,-.66],[.08,1.2,-.55]],t=>.085-.035*t,c,9);return peludo(g)});
-const rosto=(()=>{const g=new Geo();for(const l of [-1,1]){g.ell([l*.11,1.23,.245],[.066,.056,.035],[1,.82,.1]);g.ell([l*.11,1.23,.278],[.013,.047,.012],[.02,.02,.02]);g.tube([[l*.19,1.45,.055],[l*.21,1.55,.03]],t=>.035*(1-t)+.002,[.9,.5,.52],6);
-  for(const k of [-1,0,1])g.tube([[l*.1,1.11,.3],[l*.42,1.11+k*.05,.24]],.004,[.95,.95,.95],4)}
- g.ell([0,1.14,.31],[.034,.026,.025],[.85,.38,.42]);return g.build()})();
-const pe=(()=>{const g=new Geo();g.tube([[0,.45,0],[0,.22,.03],[0,.07,0]],t=>.11-.035*t,[.75,.72,.68],9);g.ell([0,.06,.08],[.1,.07,.16],[.92,.9,.86]);return g.build()})();
-const armaG=new Geo().box(.09,.13,.46,[.16,.16,.18],1,[0,.93,.55]).box(.05,.05,.3,[.1,.1,.11],1,[0,.96,.9]).box(.07,.2,.1,[.34,.2,.1],1,[0,.8,.5]).build();
+const gatos=CORES.map(([c,cl])=>{const molde=f=>{const g=new Geo();f(g);return peludo(g)};
+ return {corpo:molde(g=>{g.ell([0,.66,-.02],[.29,.4,.25],c,0,20,16);g.ell([0,.92,0],[.31,.2,.23],c,0,18,12);g.ell([0,.44,-.04],[.27,.22,.25],c,0,18,12);g.ell([0,.68,.1],[.2,.32,.18],cl,0,16,12);g.ell([0,1,.02],[.17,.14,.16],c)}),
+  cabeca:molde(g=>{g.ell([0,1.2,.03],[.29,.25,.25],c,0,22,16);for(const l of [-1,1]){g.ell([l*.17,1.13,.07],[.15,.12,.15],c);g.ell([l*.07,1.11,.24],[.095,.075,.085],cl)}g.ell([0,1.06,.21],[.08,.05,.08],cl)}),
+  orelha:molde(g=>g.tube([[0,0,0],[0,.14,0],[0,.27,0]],t=>.12*(1-t)+.004,c,10)),
+  seg:molde(g=>g.tube([[0,0,-.04],[0,0,.5],[0,0,1.04]],t=>1-.15*t,c,10)),
+  pe:molde(g=>{g.ell([0,0,.06],[.1,.065,.15],cl);for(const k of [-1,0,1])g.ell([k*.055,-.01,.18],[.038,.04,.05],cl)}),
+  bola:molde(g=>g.ell([0,0,0],[1,1,1],c,0,10,8)),
+  pelo:[c[0]*2.1,c[1]*2.5,c[2]*2.9]}});
+const rosto=(()=>{const g=new Geo();for(const l of [-1,1]){g.ell([l*.11,1.235,.248],[.064,.052,.035],[1,.82,.1]);g.ell([l*.11,1.235,.281],[.012,.044,.012],[.02,.02,.02]);g.ell([l*.095,1.255,.29],[.01,.01,.006],[1,1,1]);
+  for(const k of [-1,0,1])g.tube([[l*.1,1.11,.31],[l*.3,1.12+k*.04,.31],[l*.46,1.1+k*.07,.25]],t=>.0045*(1-t)+.001,[.95,.95,.95],4)}
+ g.ell([0,1.14,.325],[.034,.025,.024],[.85,.38,.42]);g.tube([[-.05,1.07,.3],[0,1.095,.32],[.05,1.07,.3]],.006,[.2,.08,.08],5);return g.build()})();
+const miolo=new Geo().tube([[0,.02,.05],[0,.13,.045],[0,.21,.025]],t=>.055*(1-t)+.002,[.9,.5,.52],8).build();
+/* ---------- física do gato: molas no corpo, cabeça e orelhas; cauda em corrente; queda ao morrer ---------- */
+const mola=(f,n,alvo,k,am,dt)=>{f['v'+n]=(f['v'+n]||0)+((alvo-(f[n]||0))*k-(f['v'+n]||0)*am)*dt;f[n]=(f[n]||0)+f['v'+n]*dt};
+const noMundo=(r,x,y,z)=>{const c=Math.cos(r.a),n=Math.sin(r.a);return [r.x+(x*c+z*n)*r.s,y*r.s,r.z+(z*c-x*n)*r.s]};
+function fisicaGato(r,dt){const f=r.f||(r.f={x:r.x,z:r.z,a:r.a,vel:0}),vel=Math.hypot(r.x-f.x,r.z-f.z)/Math.max(dt,.001),ac=clamp((vel-f.vel)*.1,-1,1),giro=clamp(Math.atan2(Math.sin(r.a-f.a),Math.cos(r.a-f.a))/Math.max(dt,.001),-8,8);
+ f.x=r.x;f.z=r.z;f.a=r.a;f.vel=vel;
+ mola(f,'inc',vel*.045+ac*.18,90,9,dt);mola(f,'rol',-giro*.035,70,8,dt);mola(f,'bob',r.anda?Math.abs(Math.sin(r.ph*3))*.07:Math.sin(time*2.5+r.ph)*.008,220,14,dt);
+ mola(f,'cab',clamp(Math.atan2(Math.sin(Math.atan2(P.x-r.x,P.z-r.z)-r.a),Math.cos(Math.atan2(P.x-r.x,P.z-r.z)-r.a)),-.8,.8),60,9,dt);mola(f,'or',ac*.6+vel*.05+(R()<dt*.6?.8:0),150,7,dt);mola(f,'coice',0,200,16,dt);
+ const L=.13*r.s,base=noMundo(r,0,.48,-.24);if(!r.cauda)r.cauda=Array.from({length:9},(_,i)=>noMundo(r,0,.48,-.24-i*.13));
+ const c=r.cauda;c[0]=base;for(let i=1;i<c.length;i++){const u=i/8,onda=Math.sin(time*(r.anda?7:2.6)-i*.6+r.ph)*.45*u,dir=noMundo(r,onda,.48,-1.24),alvo=[c[i-1][0]+(dir[0]-r.x-(base[0]-r.x))*L/r.s,c[i-1][1]+(u*u*2-.45)*L,c[i-1][2]+(dir[2]-r.z-(base[2]-r.z))*L/r.s],k=1-Math.exp(-dt*(22-u*14));
+  const q=c[i].map((v,j)=>v+(alvo[j]-v)*k),d=sub(q,c[i-1]),l=Math.hypot(...d)||1;c[i]=d.map((v,j)=>c[i-1][j]+v*L/l);if(c[i][1]<.05)c[i][1]=.05}}
+function tombar(r,b){r.queda={a:0,va:2,vx:b.dx*4,vz:b.dz*4,y:0,vy:2.5,t:5,lado:Math.sin(r.a)*b.dx+Math.cos(r.a)*b.dz>0?1:-1};corpos.push(r);if(corpos.length>6)corpos.shift()}
+function moverCorpos(dt){for(const r of corpos){const q=r.queda;q.t-=dt;r.x+=q.vx*dt;r.z+=q.vz*dt;q.vx*=Math.exp(-dt*4);q.vz*=Math.exp(-dt*4);q.vy-=12*dt;q.y=Math.max(0,q.y+q.vy*dt);
+  q.va+=9*dt;q.a+=q.va*dt;if(q.a>1.5){q.a=1.5;q.va=q.va>1.5?-q.va*.3:0}collide(r,.3);r.anda=0;fisicaGato(r,dt)}corpos=corpos.filter(r=>r.queda.t>0)}
+/* peça esticada entre dois pontos (pernas e cauda) */
+const liga=(base,a,b,raio)=>{const d=sub(b,a),l=Math.hypot(...d)||1;return M(base,T(...a),RY(Math.atan2(d[0],d[2])),RX(-Math.asin(clamp(d[1]/l,-1,1))),S(raio,raio,l))};
+function desenharGato(r){const g=gatos[r.cor],f=r.f||{},q=r.queda,tint=r.hit>0?[3,2,2]:[1,1,1],F={fur:14,spec:.05,gloss:10,tint},pel=g.pelo.map((v,i)=>v*tint[i]),FA={...F,tint:pel};
+ let m=M(T(r.x,q?q.y+.2*r.s*q.a/1.5:0,r.z),RY(r.a),S(r.s));if(q)m=M(m,RX(q.lado*q.a),S(1,1,Math.min(1,q.t)));
+ const up=M(m,T(0,(f.bob||0)+.5,0),RX(f.inc||0),RZ(f.rol||0),T(0,-.5,0)),cab=M(up,T(0,1,0),RY(q?0:f.cab||0),RX(-(f.inc||0)*.7+(q?-q.a*.3:0)),RZ(-(f.rol||0)*.8),T(0,-1,0));
+ draw(g.corpo,up,tPlain,F);draw(g.cabeca,cab,tPlain,F);draw(rosto,cab,tPlain,{spec:.8,gloss:60,glow:q?0:.35,tint});
+ for(const l of [-1,1]){const o=M(cab,T(l*.17,1.36,0),RZ(-l*(.35+(f.or||0)*.25)),RX(-(f.or||0)*.6));draw(g.orelha,o,tPlain,F);draw(miolo,o,tPlain,{tint})}
+ /* carabina e braços iguais aos do rato */
+ const arma=M(up,T(0,-.3,-(f.coice||0)*.2),T(0,1.17,.25),RX(-(f.coice||0)*.25),T(0,-1.17,-.25)),jeito=q?M(up,T(0,-.3,0),T(0,1.3,0),RX(q.a*.5),T(0,-1.3,0)):arma;
+ draw(gunMetal,jeito,tPlain,{spec:.8,gloss:40});draw(gunWood,jeito,tPlain,{spec:.25,gloss:20});draw(magM,M(jeito,T(0,1.08,.49)),tPlain,{spec:.9,gloss:45});
+ for(const a of [armR,armL]){draw(a.fur,jeito,tPlain,FA);draw(a.skin,jeito,tSkin,{spec:.2,gloss:20,tint:CORES[r.cor][0].map((v,j)=>(v*.75+.1)/PINK[j]*tint[j])})}
+ /* pernas com joelho */
+ [-1,1].forEach((l,i)=>{const ph=r.ph*3+i*Math.PI,a=r.anda||0,quad=[l*.15,.44+(f.bob||0),-.03],pe=[l*.17,.07+Math.max(0,Math.cos(ph))*.16*a,.02+Math.sin(ph)*.24*a],joelho=[l*.2,(quad[1]+pe[1])/2,(quad[2]+pe[2])/2+.14];
+  draw(g.seg,liga(m,quad,joelho,.115),tPlain,F);draw(g.seg,liga(m,joelho,pe,.075),tPlain,F);draw(g.bola,M(m,T(...joelho),S(.09)),tPlain,F);draw(g.pe,M(m,T(...pe)),tPlain,F)});
+ if(r.cauda){const c=r.cauda;for(let i=1;i<c.length;i++){const raio=(.08-.004*i)*r.s;draw(g.seg,liga(I(),c[i-1],c[i],raio),tPlain,F)}draw(g.bola,M(T(...c[8]),S(.05*r.s)),tPlain,F)}
+ if(r.flash>0&&!q)draw(flashM,M(arma,T(0,1.19,1.24),RZ(time*40)),tPlain,{glow:14})}
 
 /* ---------- cenário ---------- */
 const A=16,scene=[],solids=[];
@@ -421,10 +453,10 @@ const LAMP=[-2,5.2,-3];
 const bulletM=new Geo().ell([0,0,0],[.009,.009,.7],[1,.55,.12],0,8,8).build(),bit=new Geo().ell([0,0,0],[.06,.04,.07],[1,1,1],0,6,4).build();
 const dust=Array.from({length:70},()=>[R()*14-7,R()*5,R()*14-7,R()*9]),mote=new Geo().ell([0,0,0],[.008,.008,.008],[1,.85,.6],0,5,4).build();
 /* ---------- estado ---------- */
-let tiros=[],bots=true,P,roaches,bullets,bits,pickups,wave,score,play=false,yaw=Math.PI,pitch=.26,flashI=0,time=0,shake=0,heading=Math.PI,cam=null;
-function reset(){tiros=[];restaurarCaixas();P={x:0,y:0,z:4,vy:0,hp:100,ammo:30,load:0,walk:0,speed:0,cool:0,hurt:0};roaches=[];bullets=[];bits=[];props=[];pickups=[{x:-3,z:-2},{x:8,z:2}];wave=0;score=0;yaw=heading=Math.PI;cam=null}
+let corpos=[],tiros=[],bots=true,P,roaches,bullets,bits,pickups,wave,score,play=false,yaw=Math.PI,pitch=.26,flashI=0,time=0,shake=0,heading=Math.PI,cam=null;
+function reset(){tiros=[];corpos=[];restaurarCaixas();P={x:0,y:0,z:4,vy:0,hp:100,ammo:30,load:0,walk:0,speed:0,cool:0,hurt:0};roaches=[];bullets=[];bits=[];props=[];pickups=[{x:-3,z:-2},{x:8,z:2}];wave=0;score=0;yaw=heading=Math.PI;cam=null}
 reset();
-function newWave(){wave++;tiros=[];if(!bots)return;for(let i=0;i<Math.min(6,1+wave);i++){const k=R()*4|0,u=R()*26-13;const [x,z]=[[u,-14],[u,14],[-14,u],[14,u]][k],chefe=wave>2&&!i;roaches.push({x,z,a:0,s:chefe?1.45:.95+R()*.2,v:2.8+Math.min(wave,8)*.2,ph:R()*9,hit:0,hp:chefe?10:4,cor:chefe?2:R()*3|0,st:'ir',t:0,preso:0,lado:1,anda:0,flash:0,balas:0})}}
+function newWave(){wave++;tiros=[];if(!bots)return;for(let i=0;i<Math.min(6,1+wave);i++){const k=R()*4|0,u=R()*26-13;const [x,z]=[[u,-14],[u,14],[-14,u],[14,u]][k],chefe=wave>2&&!i;roaches.push({x,z,a:0,s:chefe?1.75:1.28+R()*.14,v:2.8+Math.min(wave,8)*.2,ph:R()*9,hit:0,hp:chefe?10:4,cor:chefe?2:R()*3|0,st:'ir',t:0,preso:0,lado:1,anda:0,flash:0,balas:0})}}
 let ac,akBuf,akOut;
 /* tiro de AK: estalo, corpo grave, batida do ferrolho e eco do porão */
 function shot(){if(!ac)return;
@@ -688,8 +720,9 @@ function espiar(r){const c=r.cob;for(const l of R()<.5?[1,-1]:[-1,1])for(const e
 function andar(r,x,z,dt){const dx=x-r.x,dz=z-r.z,d=Math.hypot(dx,dz);if(d<.2)return true;
  const base=Math.atan2(dx,dz);let a=base;for(const g of [0,.6,-.6,1.2,-1.2,1.8,-1.8,2.5]){a=base+g*r.lado;if(vazio(r.x+Math.sin(a)*Math.min(.8,d),r.z+Math.cos(a)*Math.min(.8,d),.25))break}
  const v=Math.min(d,r.v*dt);r.x+=Math.sin(a)*v;r.z+=Math.cos(a)*v;r.ph+=v;r.anda=1;r.a=a;return false}
-function atirar(r){const y=.96*r.s,x=r.x+Math.sin(r.a)*.8,z=r.z+Math.cos(r.a)*.8,erro=.04+(P.speed||0)*.05,d=norm([P.x-x,P.y+1.1-.4*(P.c||0)-y,P.z-z]).map(v=>v+(R()-.5)*erro);
- tiros.push({x,y,z,dx:d[0],dy:d[1],dz:d[2],l:2,dano:r.s>1.3?9:5});r.flash=.06;sound(260+R()*60,.08,.05,'square')}
+function atirar(r){if(r.f){r.f.vcoice=(r.f.vcoice||0)+9;r.f.vinc=(r.f.vinc||0)-.9;r.f.vor=(r.f.vor||0)+4}
+ const y=.89*r.s,x=r.x+Math.sin(r.a)*.9,z=r.z+Math.cos(r.a)*.9,erro=.04+(P.speed||0)*.05,d=norm([P.x-x,P.y+1.1-.4*(P.c||0)-y,P.z-z]).map(v=>v+(R()-.5)*erro);
+ tiros.push({x,y,z,dx:d[0],dy:d[1],dz:d[2],l:2,dano:r.s>1.5?9:5});r.flash=.06;sound(260+R()*60,.08,.05,'square')}
 function pensar(r,dt){r.hit-=dt;r.flash-=dt;r.t-=dt;r.anda=0;r.preso+=dt;
  const vejo=ve(r.x,r.s,r.z,P.x,P.y+1.1-.4*(P.c||0),P.z),dist=Math.hypot(P.x-r.x,P.z-r.z),mira=Math.atan2(P.x-r.x,P.z-r.z);
  if(!r.cob||!solids.includes(r.cob.so)||(r.st!='ir'&&dist<3.5)||r.preso>7){r.cob=cobertura(r);r.st='ir';r.preso=0;r.lado=R()<.5?1:-1}
@@ -697,12 +730,12 @@ function pensar(r,dt){r.hit-=dt;r.flash-=dt;r.t-=dt;r.anda=0;r.preso+=dt;
  else if(r.st=='esconde'){r.a=mira;if(r.t<=0){r.alvo=r.cob&&espiar(r);if(r.alvo||vejo){r.st='espia';r.balas=2+(R()*3|0);r.t=.35}else{r.cob=null}}}
  else if(r.st=='espia'){if(!r.alvo||andar(r,r.alvo.x,r.alvo.z,dt)){r.a=mira;r.preso=0;if(r.t<=0){if(vejo&&r.balas>0){atirar(r);r.balas--;r.t=.3}else{r.st='ir'}}}else r.t=Math.max(r.t,.25)}
  for(const o of roaches)if(o!==r){const ox=r.x-o.x,oz=r.z-o.z,q=Math.hypot(ox,oz);if(q<.9&&q>0){r.x+=ox/q*dt;r.z+=oz/q*dt}}
- collide(r,.35*r.s)}
+ collide(r,.32*r.s);fisicaGato(r,dt)}
 function balasInimigas(dt){for(const b of tiros){for(let k=0;k<3&&b.l>0;k++){const p=14*dt/3;b.x+=b.dx*p;b.y+=b.dy*p;b.z+=b.dz*p;
    if(Math.hypot(b.x-P.x,b.z-P.z)<.45&&b.y>P.y&&b.y<P.y+1.9-.7*(P.c||0)){P.hp-=b.dano;P.hurt=.7;shake=.12;b.l=0;sound(90,.2,.18);break}
    const so=solids.find(so=>b.y<so[3].h&&surf(so,b.x,b.z).d<0);if(so||b.y<0||Math.abs(b.x)>A||Math.abs(b.z)>A){b.l=0;if(so?.cx)acertarCaixa(so.cx,b);burst(b.x,Math.max(.05,b.y),b.z,[1,.4,.2],3)}}
   b.l-=dt}tiros=tiros.filter(b=>b.l>0)}
-function alternarBots(){bots=!bots;if(bots){if(wave){wave--;newWave()}}else{roaches=[];tiros=[];P.rest=0}
+function alternarBots(){bots=!bots;if(bots){if(wave){wave--;newWave()}}else{roaches=[];tiros=[];corpos=[];P.rest=0}
  for(const b of document.querySelectorAll('[data-bots],#bots'))b.textContent=bots?'Bots: ligados':'Bots: desligados'}
 function update(dt){
  if(porCursor())mouseJogo(dt);else{mira.alvo=null;mira.mirando=false;
@@ -747,14 +780,14 @@ function update(dt){
   if(!T0&&fpOn()&&view){const C=acharAlvo(.5,.5),perto=Math.hypot(C[0]-P.x,C[2]-P.z)<1.6;[dx,dy,dz]=norm(sub(C,perto?[P.x+P.lx,my,P.z+P.lz]:[mx,my,mz]))}
   bullets.push({x:mx,y:my,z:mz,dx,dy,dz,l:1});flashI=4;shake=.04;shot()}
  for(const b of bullets){for(let k=0;k<3&&b.l>0;k++){const s=26*dt/3;b.x+=b.dx*s;b.y+=b.dy*s;b.z+=b.dz*s;
-   for(const r of roaches)if(r.hp>0&&Math.hypot(b.x-r.x,b.z-r.z)<.4*r.s&&b.y<GATO_H*r.s){r.hp--;r.hit=.1;b.l=0;burst(b.x,b.y,b.z,[.9,.5,.3],5);if(r.hp<=0){score+=r.s>1.3?50:10;burst(r.x,.3,r.z,[.4,.2,.07],16);sound(650,.3,.12,'sawtooth');if(R()<.12)pickups.push({x:r.x,z:r.z})}break}
+   for(const r of roaches)if(r.hp>0&&Math.hypot(b.x-r.x,b.z-r.z)<.4*r.s&&b.y<GATO_H*r.s){r.hp--;r.hit=.1;if(r.f){r.f.vinc=(r.f.vinc||0)-3;r.f.vrol=(r.f.vrol||0)+(R()-.5)*7;r.f.vor=(r.f.vor||0)+6}if(r.hp<=0)tombar(r,b);b.l=0;burst(b.x,b.y,b.z,[.9,.5,.3],5);if(r.hp<=0){score+=r.s>1.5?50:10;burst(r.x,.3,r.z,[.4,.2,.07],16);sound(650,.3,.12,'sawtooth');if(R()<.12)pickups.push({x:r.x,z:r.z})}break}
    const alvo=b.l>0&&solids.find(so=>b.y<so[3].h&&surf(so,b.x,b.z).d<0);
    if(alvo?.cx)acertarCaixa(alvo.cx,b);
    if(b.l>0&&(b.y<0||Math.abs(b.x)>A||Math.abs(b.z)>A||alvo)){b.l=0;burst(b.x,Math.max(b.y,.05),b.z,[1,.65,.25],4)}}
   b.l-=dt}
  bullets=bullets.filter(b=>b.l>0);roaches=roaches.filter(r=>r.hp>0);
  for(const r of roaches)pensar(r,dt);
- balasInimigas(dt);
+ balasInimigas(dt);moverCorpos(dt);
  pickups=pickups.filter(c=>{if(P.hp<100&&Math.hypot(P.x-c.x,P.z-c.z)<.9){P.hp=Math.min(100,P.hp+30);sound(900,.2,.08,'sine');return false}return true});
  /* descanso entre as ondas */
  if(bots&&!roaches.length){
@@ -797,10 +830,7 @@ function world(){
  }
  for(const o of props)draw(o.m,M(T(o.x,o.y,o.z),RY(o.a),RX(o.r)),tPlain,{spec:1.4,gloss:50});
  if(!fp)for(const e of ears)draw(e.m,M(up,T(e.s*.135,1.85,.04),RY(e.s*.3),RZ(-e.s*.5+J.earZ[0]*.4),RX(-.15+J.earX[0]*.45)),tPlain,{spec:.15,gloss:15});
- for(const r of roaches){const m=M(T(r.x,0,r.z),RY(r.a),S(r.s)),tint=r.hit>0?[3,2,2]:[1,1,1];
-  draw(gatos[r.cor],m,tPlain,{fur:14,spec:.05,gloss:10,tint});draw(rosto,m,tPlain,{spec:.8,gloss:60,glow:.35,tint});draw(armaG,m,tPlain,{spec:.8,gloss:40});
-  [-1,1].forEach(l=>draw(pe,M(m,T(l*.15,0,0),T(0,.45,0),RX(Math.sin(r.ph*3)*.6*l*r.anda),T(0,-.45,0)),tPlain,{tint}));
-  if(r.flash>0)draw(flashM,M(m,T(0,.96,1.08),RZ(time*40),S(.7)),tPlain,{glow:14})}
+ for(const r of roaches)desenharGato(r);for(const r of corpos)desenharGato(r);
  for(const b of tiros)draw(bulletM,M(T(b.x,b.y,b.z),RY(Math.atan2(b.dx,b.dz)),RX(-Math.asin(clamp(b.dy,-1,1))),S(1.8,1.8,.8)),tPlain,{glow:6,tint:[1,.35,.2]});
  for(const c of pickups)draw(cheese,M(T(c.x,.15+Math.sin(time*3)*.08,c.z),RY(time),S(.9)),tCheese,{spec:.25,gloss:20,glow:.25,bump:.04});}
 function frame(now){
