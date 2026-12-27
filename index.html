@@ -378,9 +378,22 @@ const add=(mesh,m,t=tPlain,o={})=>scene.push({mesh,m,t,o});
  [[0,-A,0],[0,A,Math.PI],[-A,0,Math.PI/2],[A,0,-Math.PI/2]].forEach(([x,z,r])=>{const g=new Geo().quad([[-A,0,0],[A,0,0],[A,h,0],[-A,h,0]],[0,0,1],[[0,0],[8,0],[8,2.25],[0,2.25]],[.8,.75,.7]);add(g.build(),M(T(x,0,z),RY(r)),tBrick,{bump:.14});add(new Geo().box(A*2,.7,.3,[.6,.5,.4],.25).build(),M(T(x,.35,z),RY(r)),tCrate,{spec:.12,bump:.03})});
  /* toca na parede */
  add(new Geo().ell([0,0,0],[1.1,1.3,.06],[.01,.008,.006],0,24,16).build(),T(5,.1,-A+.17));}
-function crate(x,z,s,a){add(new Geo().box(s,s,s,[.8,.74,.66],.45).build(),M(T(x,s/2,z),RY(a)),tCrate,{bump:.05,spec:.06});
+function crate(x,z,s,a){const i0=scene.length;add(new Geo().box(s,s,s,[.8,.74,.66],.45).build(),M(T(x,s/2,z),RY(a)),tCrate,{bump:.05,spec:.06});
  const e=new Geo();for(const u of [-1,1])for(const v of [-1,1]){e.box(s*1.02,s*.09,s*.09,[.55,.45,.34],.5,[0,u*s*.47,v*s*.47]);e.box(s*.09,s*1.02,s*.09,[.55,.45,.34],.5,[u*s*.47,0,v*s*.47]);e.box(s*.09,s*.09,s*1.02,[.55,.45,.34],.5,[u*s*.47,v*s*.47,0])}
- add(e.build(),M(T(x,s/2,z),RY(a)),tCrate,{bump:.03});solids.push([x,z,s*.6,{h:s*1.02,w:s*.515,d:s*.515,a}])}
+ add(e.build(),M(T(x,s/2,z),RY(a)),tCrate,{bump:.03});const so=[x,z,s*.6,{h:s*1.02,w:s*.515,d:s*.515,a}];solids.push(so);
+ const cx={x,z,s,a,so,pecas:scene.slice(i0),max:Math.round(s*3),vida:Math.round(s*3),pisca:0};so.cx=cx;caixas.push(cx)}
+/* ---------- caixas destrutíveis ---------- */
+const caixas=[],tabua=new Geo().box(1,.16,.28,[.8,.7,.56],1).build();let lascas=[];
+function lascar(x,y,z,n,tam,forca){for(let i=0;i<n;i++)lascas.push({x:x+(R()-.5)*tam,y:Math.max(.1,y+(R()-.5)*tam),z:z+(R()-.5)*tam,vx:(R()-.5)*forca,vy:R()*forca*.8+1,vz:(R()-.5)*forca,a:R()*TAU,r:R()*TAU,va:(R()-.5)*14,s:tam*(.25+R()*.35),l:3+R()*2});
+ if(lascas.length>160)lascas.splice(0,lascas.length-160)}
+function acertarCaixa(c,b){c.vida--;c.pisca=.08;lascar(b.x-b.dx*.1,b.y,b.z-b.dz*.1,2,.45,3);sound(170+R()*60,.07,.07,'square');
+ if(c.vida>0)return;
+ solids.splice(solids.indexOf(c.so),1);for(const p of c.pecas)scene.splice(scene.indexOf(p),1);
+ lascar(c.x,c.s/2,c.z,26,c.s,7);burst(c.x,c.s/2,c.z,[.6,.42,.22],30);shake=.2;sound(80,.35,.22,'sawtooth')}
+function moverLascas(dt){for(const p of lascas){p.l-=dt;p.vy-=12*dt;p.x=clamp(p.x+p.vx*dt,-A+.3,A-.3);p.z=clamp(p.z+p.vz*dt,-A+.3,A-.3);p.y+=p.vy*dt;p.r+=p.va*dt;
+  if(p.y<.08){p.y=.08;p.vy*=-.3;p.vx*=.6;p.vz*=.6;p.va*=.5;if(Math.abs(p.vy)<.6){p.vy=0;p.va=0;p.r=0}}}
+ lascas=lascas.filter(p=>p.l>0)}
+function restaurarCaixas(){lascas=[];for(const c of caixas){c.vida=c.max;c.pisca=0;if(!solids.includes(c.so)){solids.push(c.so);scene.push(...c.pecas)}}}
 crate(-7,-6,2.8,.4);crate(-9.6,-3.6,1.7,-.2);crate(10,7,3,.9);crate(-11,10,2.2,.2);crate(-3,-2.5,1.9,.3);crate(4,2,1.8,-.5);crate(1,9,2,.7);crate(-4.5,3.5,1.6,1);
 const canM=new Geo().lathe([[1,0],[1,2.6]],[1,1,1],32).build(),lidM=new Geo().lathe([[0,2.56],[.86,2.56],[.9,2.63],[.97,2.57],[1.03,2.64],[1.02,2.55]],[.72,.73,.74],32).build();
 function can(x,z,a){add(canM,M(T(x,0,z),RY(a)),tLabel,{spec:.45,gloss:30});add(lidM,T(x,0,z),tPlain,{spec:1,gloss:60});solids.push([x,z,1.05,{h:2.63,r:1.03}])}
@@ -403,7 +416,7 @@ const bulletM=new Geo().ell([0,0,0],[.009,.009,.7],[1,.55,.12],0,8,8).build(),bi
 const dust=Array.from({length:70},()=>[R()*14-7,R()*5,R()*14-7,R()*9]),mote=new Geo().ell([0,0,0],[.008,.008,.008],[1,.85,.6],0,5,4).build();
 /* ---------- estado ---------- */
 let P,roaches,bullets,bits,pickups,wave,score,play=false,yaw=Math.PI,pitch=.26,flashI=0,time=0,shake=0,heading=Math.PI,cam=null;
-function reset(){P={x:0,y:0,z:4,vy:0,hp:100,ammo:30,load:0,walk:0,speed:0,cool:0,hurt:0};roaches=[];bullets=[];bits=[];props=[];pickups=[{x:-3,z:-2},{x:8,z:2}];wave=0;score=0;yaw=heading=Math.PI;cam=null}
+function reset(){restaurarCaixas();P={x:0,y:0,z:4,vy:0,hp:100,ammo:30,load:0,walk:0,speed:0,cool:0,hurt:0};roaches=[];bullets=[];bits=[];props=[];pickups=[{x:-3,z:-2},{x:8,z:2}];wave=0;score=0;yaw=heading=Math.PI;cam=null}
 reset();
 function newWave(){wave++;for(let i=0;i<Math.min(10,2+wave);i++){const s=R()*4|0,u=R()*26-13;const [x,z]=[[u,-14.5],[u,14.5],[-14.5,u],[14.5,u]][s];roaches.push({x,z,a:0,s:.8+R()*.5+(wave>2&&!i?1:0),v:1.2+R()*.6+Math.min(wave,8)*.1,ph:R()*9,hit:0})}for(const r of roaches)r.hp=r.s>1.5?8:2}
 let ac,akBuf,akOut;
@@ -700,7 +713,9 @@ function update(dt){
   bullets.push({x:mx,y:my,z:mz,dx,dy,dz,l:1});flashI=4;shake=.04;shot()}
  for(const b of bullets){for(let k=0;k<3&&b.l>0;k++){const s=26*dt/3;b.x+=b.dx*s;b.y+=b.dy*s;b.z+=b.dz*s;
    for(const r of roaches)if(r.hp>0&&Math.hypot(b.x-r.x,b.z-r.z)<.48*r.s&&b.y<.8*r.s){r.hp--;r.hit=.1;b.l=0;burst(b.x,b.y,b.z,[.55,.5,.15],5);if(r.hp<=0){score+=r.s>1.5?50:10;burst(r.x,.3,r.z,[.4,.2,.07],16);sound(150,.2,.12,'sawtooth');if(R()<.12)pickups.push({x:r.x,z:r.z})}break}
-   if(b.l>0&&(b.y<0||Math.abs(b.x)>A||Math.abs(b.z)>A||solids.some(so=>b.y<so[3].h&&surf(so,b.x,b.z).d<0))){b.l=0;burst(b.x,Math.max(b.y,.05),b.z,[1,.65,.25],4)}}
+   const alvo=b.l>0&&solids.find(so=>b.y<so[3].h&&surf(so,b.x,b.z).d<0);
+   if(alvo?.cx)acertarCaixa(alvo.cx,b);
+   if(b.l>0&&(b.y<0||Math.abs(b.x)>A||Math.abs(b.z)>A||alvo)){b.l=0;burst(b.x,Math.max(b.y,.05),b.z,[1,.65,.25],4)}}
   b.l-=dt}
  bullets=bullets.filter(b=>b.l>0);roaches=roaches.filter(r=>r.hp>0);
  for(const r of roaches){const dx=P.x-r.x,dz=P.z-r.z,d=Math.hypot(dx,dz);const hid=hidden(r);if(!hid){r.sx=P.x;r.sz=P.z}else if(r.sx===undefined){r.sx=r.x;r.sz=r.z}
@@ -723,6 +738,8 @@ function draw(mesh,m,t=tPlain,o){gl.uniformMatrix4fv(pr.u('Mo'),false,m);gl.bind
  gl.drawElements(gl.TRIANGLES,mesh.n,gl.UNSIGNED_INT,0)}
 function world(){
  for(const s of scene)draw(s.mesh,s.m,s.t,s.o);
+ for(const c of caixas)if(c.pisca>0&&c.vida>0)for(const p of c.pecas)draw(p.mesh,M(T(c.x,c.s/2,c.z),S(1.015),T(-c.x,-c.s/2,-c.z),p.m),p.t,{...p.o,tint:[1.8,1.5,1.2]});
+ for(const p of lascas)draw(tabua,M(T(p.x,p.y,p.z),RY(p.a),RZ(p.r),S(p.s*Math.min(1,p.l))),tCrate,{spec:.06});
  const bob=Math.abs(Math.sin(P.walk))*.05*P.speed,rat=M(T(P.x,P.y+bob,P.z),RY(heading)),breathe=1+Math.sin(time*5)*.008,F={fur:26,spec:.06,gloss:10};
  const sp=P.sp||0,sl=P.sl||0,c=P.c||0,w=P.w||0,aim=P.aim||0,rl=P.rel||0,n=P.n||[0,0,0],
   root=M(T(-n[0]*n[2]*w,0,-n[1]*n[2]*w),rat),
@@ -753,7 +770,7 @@ function world(){
 function frame(now){
  const dt=Math.min(.05,(now-(frame.t||now))/1000);frame.t=now;time+=dt;pollPad(dt);$('wrap').style.cursor=play?'none':'';$('wrap').classList.toggle('jogando',play);$('wrap').classList.toggle('livre',!travado());$('travamsg').style.display=play&&!pc&&!$('wrap').classList.contains('toque')?'':'none';if(play){update(dt);physics(dt);stepProps(dt);mood(dt)}
  for(const b of bits){b.vy-=9*dt;b.x+=b.vx*dt;b.y=Math.max(.03,b.y+b.vy*dt);b.z+=b.vz*dt;b.l-=dt}bits=bits.filter(b=>b.l>0);
- flashI*=Math.exp(-dt*25);shake*=Math.exp(-dt*9);
+ flashI*=Math.exp(-dt*25);if(play)moverLascas(dt);for(const c of caixas)c.pisca-=dt;shake*=Math.exp(-dt*9);
  frame.ms=(frame.ms||16)*.95+Math.min(100,dt*1000||16)*.05;frame.n=(frame.n||0)+1;
  if(frame.n>90){if(frame.ms>30&&res>1.25){res-=.25;frame.n=0}else if(frame.ms<18&&res<2.5){res+=.25;frame.n=0}}
  const dpr=Math.min(devicePixelRatio||1,res),W=cv.clientWidth*dpr|0,H=cv.clientHeight*dpr|0;if(cv.width!=W||cv.height!=H){cv.width=W;cv.height=H}
