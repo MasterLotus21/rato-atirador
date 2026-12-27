@@ -25,6 +25,11 @@ canvas{display:block;width:100%;height:100%}
 #lista button:hover,#lista button.sel{border-color:#ffd27a;background:#e0a33a33}
 #lista svg{width:140px;fill:#f0cf85}#lista b{font-size:17px}#lista span{font-size:12px;color:#c9b48c}#lista small{font-size:11px}#lista i{position:absolute;top:6px;left:10px;color:#a8977a}
 #fechaArs{margin-top:18px;padding:10px 34px;background:#e0a33a;border:0;border-radius:5px;font:700 16px system-ui;cursor:pointer}
+#encerrado{display:none;position:fixed;inset:0;z-index:50;background:#0b0503;color:#f4e6cc;flex-direction:column;align-items:center;justify-content:center;font-family:system-ui}
+#encerrado button{padding:10px 24px;background:#e0a33a;border:0;border-radius:5px;font:700 16px system-ui;cursor:pointer}
+#wrap #menu button{margin-bottom:5px;padding-top:8px;padding-bottom:8px}
+#wrap #menu{justify-content:safe center}
+@media (max-height:700px){#wrap #menu h1{font-size:clamp(26px,7vh,44px)}#wrap #menu button,#wrap #menu #go{padding-top:3px;padding-bottom:3px;margin-bottom:3px;font-size:13px}#wrap #menu p,#wrap #menu .cen,#wrap #menu .studio{display:none}}
 </style>
 </head>
 <body>
@@ -57,6 +62,8 @@ canvas{display:block;width:100%;height:100%}
 .land #fire{right:calc(36px + env(safe-area-inset-right));bottom:24px;width:82px;height:82px}
 .land #jump{right:calc(134px + env(safe-area-inset-right));bottom:20px}
 .land #stick{left:calc(105px + env(safe-area-inset-left));top:calc(100% - 85px)}
+#wrap #menu{justify-content:safe center}
+@media (max-height:700px){#wrap #menu h1{font-size:clamp(26px,7vh,44px)}#wrap #menu button,#wrap #menu #go{padding-top:3px;padding-bottom:3px;margin-bottom:3px;font-size:13px}#wrap #menu p,#wrap #menu .cen,#wrap #menu .studio{display:none}}
 </style>
 <style>
 #splash,#cred{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;box-sizing:border-box}
@@ -83,6 +90,8 @@ canvas{display:block;width:100%;height:100%}
 #cfg label button{min-width:130px}#cfg input[type=range]{width:150px;touch-action:auto}#cfg p{font-weight:400;font-size:13px;color:#bba98a}
 #padmsg{position:fixed;z-index:2;left:50%;top:calc(92px + env(safe-area-inset-top));transform:translateX(-50%);padding:6px 14px;border-radius:20px;background:#000b;color:#f0cf85;font:600 13px system-ui;text-align:center;width:max-content;max-width:90%;pointer-events:none}
 .usapad #fire,.usapad #climb,.usapad #duck,.usapad #reload,.usapad #stick{display:none}
+#wrap #menu{justify-content:safe center}
+@media (max-height:700px){#wrap #menu h1{font-size:clamp(26px,7vh,44px)}#wrap #menu button,#wrap #menu #go{padding-top:3px;padding-bottom:3px;margin-bottom:3px;font-size:13px}#wrap #menu p,#wrap #menu .cen,#wrap #menu .studio{display:none}}
 </style>
 <div id="vig"></div>
 <div id="hud"><div>Vida<div id="bar"><div id="hp"></div></div></div><div id="info" style="text-align:right"></div></div>
@@ -92,7 +101,7 @@ canvas{display:block;width:100%;height:100%}
 <button id="rein" aria-label="Reiniciar jogo">↻</button><button id="sair">☰ Menu</button><button id="bots">Bots: ligados</button><button id="gear" aria-label="Configurar controles">⚙</button><div id="cfg"></div>
 <div id="padmsg" style="display:none">🎮 Ligue o controle e aperte qualquer botão</div>
 <div id="menu"><div id="moldura" aria-hidden="true"></div><div class="studio">MasterLotus apresenta</div><h1 id="title">Rato Atirador</h1><p id="msg">Os gatos invadiram o porão, e estão armados. Só um rato armado pode dar um jeito nisso.</p>
-<div class="cen">Cenário</div><button data-mapa="teste">Cenário de teste</button><button data-mapa="deposito">Navio cargueiro</button><button id="go">Jogar</button><button id="armasBt">Armas</button><button id="fpsBt"></button><button id="opt">Controles e vídeo</button><button id="credBtn">Créditos</button><div class="by">Um jogo de Carlos Pereira Sales</div></div>
+<div class="cen">Cenário</div><button data-mapa="teste">Cenário de teste</button><button data-mapa="deposito">Navio cargueiro</button><button id="go">Jogar</button><button id="armasBt">Armas</button><button id="fpsBt"></button><button id="upBt"></button><button id="opt">Controles e vídeo</button><button id="credBtn">Créditos</button><button id="fecharBt">Fechar jogo</button><div class="by">Um jogo de Carlos Pereira Sales</div></div>
 <div id="cred"><h2>MASTERLOTUS</h2>
 <p><i>CRIAÇÃO E DIREÇÃO</i>Carlos Pereira Sales</p>
 <p><i>ASSISTENTE DE DESENVOLVIMENTO</i>Claude, IA da Anthropic</p>
@@ -119,6 +128,8 @@ canvas{display:block;width:100%;height:100%}
 #wrap.jogando.livre #rein,#wrap.jogando.toque #rein{display:block}
 #bots{display:none;position:fixed;z-index:2;left:calc(14px + env(safe-area-inset-left));top:calc(98px + env(safe-area-inset-top));padding:7px 12px;border-radius:20px;border:1px solid #ffe2a866;background:#0008;color:#f0cf85;font:600 13px system-ui}
 #wrap.jogando.livre #bots,#wrap.jogando.toque #bots{display:block}
+#wrap #menu{justify-content:safe center}
+@media (max-height:700px){#wrap #menu h1{font-size:clamp(26px,7vh,44px)}#wrap #menu button,#wrap #menu #go{padding-top:3px;padding-bottom:3px;margin-bottom:3px;font-size:13px}#wrap #menu p,#wrap #menu .cen,#wrap #menu .studio{display:none}}
 </style>
 <style>
 #wrap #hud{font-size:23px;padding-left:22px;padding-right:22px}#wrap #bar{width:230px;height:18px;border-radius:9px;margin-top:6px}
@@ -128,6 +139,8 @@ canvas{display:block;width:100%;height:100%}
 #wrap #jump{display:none;position:fixed;right:calc(20px + env(safe-area-inset-right));bottom:calc(292px + env(safe-area-inset-bottom));width:66px;height:66px;border-radius:50%;border:2px solid #ffe2a866;background:#0007;color:#fff;font:700 12px system-ui;touch-action:none}
 #wrap.land #jump{right:calc(216px + env(safe-area-inset-right));bottom:20px}
 #wrap.jogando.toque #jump{display:block}#wrap.usapad #jump{display:none}
+#wrap #menu{justify-content:safe center}
+@media (max-height:700px){#wrap #menu h1{font-size:clamp(26px,7vh,44px)}#wrap #menu button,#wrap #menu #go{padding-top:3px;padding-bottom:3px;margin-bottom:3px;font-size:13px}#wrap #menu p,#wrap #menu .cen,#wrap #menu .studio{display:none}}
 </style>
 <style>
 #wrap #menu .cen{font:700 12px system-ui;letter-spacing:.2em;color:#c9b48c;margin:0 0 6px}
@@ -135,12 +148,14 @@ canvas{display:block;width:100%;height:100%}
 #wrap.land #menu h1{margin-bottom:4px}#wrap.land #menu p{display:none}
 #sair{display:none;position:fixed;z-index:2;left:calc(14px + env(safe-area-inset-left));top:calc(198px + env(safe-area-inset-top));padding:11px 18px;border-radius:24px;border:1px solid #ffe2a866;background:#0008;color:#f0cf85;font:600 18px system-ui}
 #wrap.jogando.livre #sair,#wrap.jogando.toque #sair{display:block}
+#wrap #menu{justify-content:safe center}
+@media (max-height:700px){#wrap #menu h1{font-size:clamp(26px,7vh,44px)}#wrap #menu button,#wrap #menu #go{padding-top:3px;padding-bottom:3px;margin-bottom:3px;font-size:13px}#wrap #menu p,#wrap #menu .cen,#wrap #menu .studio{display:none}}
 </style>
 <div id="travamsg" style="display:none;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:6px 14px;border-radius:20px;background:#000b;color:#f0cf85;font:600 13px system-ui;white-space:nowrap;pointer-events:none">Clique na tela para ativar o mouse</div>
 <div id="splash"><svg viewBox="0 0 130 95" fill="none" stroke="#f0cf85" stroke-width="2.5" stroke-linejoin="round">
 <path d="M65 8C50 28 50 55 65 76C80 55 80 28 65 8Z"/><path d="M65 76C40 74 24 54 26 28C46 34 60 52 65 76ZM65 76C90 74 106 54 104 28C84 34 70 52 65 76Z"/><path d="M65 78C42 90 18 80 6 58C28 52 52 60 65 78ZM65 78C88 90 112 80 124 58C102 52 78 60 65 78Z"/></svg>
 <b>MasterLotus</b><span>APRESENTA</span><small>Toque para pular</small></div>
-<div id="luneta"></div><button id="armasHud">Armas (B)</button>
+<div id="luneta"></div><div id="encerrado"><h2>Jogo encerrado</h2><p>Pode fechar esta aba.</p><button onclick="location.reload()">Abrir de novo</button></div><button id="armasHud">Armas (B)</button>
 <div id="arsenal"><h2>Escolha sua arma</h2><div id="lista"></div><button id="fechaArs">Voltar</button></div>
 <button id="rot">⟳ Girar tela</button>
 </div>
@@ -835,6 +850,30 @@ $('sair').onclick=e=>{e.currentTarget.blur();confirmar(e.currentTarget,voltarMen
 /* ---------- abertura e créditos ---------- */
 const skip=()=>{const e=$('splash');e.style.opacity=0;e.style.pointerEvents='none';setTimeout(()=>e.style.display='none',800)};
 $('splash').onclick=skip;
+/* upscaling: desenha a 67% e amplia com realce de nitidez (estilo FSR 1, não é DLSS) */
+let UP=false,FIM=false,alvoUp=null,progUp=null;try{UP=localStorage.getItem('rato-up')=='1'}catch{}
+const rotuloUp=()=>$('upBt').textContent='Upscaling: '+(UP?'ligado':'desligado');rotuloUp();
+function trocarUp(){UP=!UP;try{localStorage.setItem('rato-up',UP?'1':'0')}catch{}rotuloUp();aviso('Upscaling '+(UP?'ligado':'desligado'),1800)}
+$('upBt').onclick=e=>{e.currentTarget.blur();trocarUp()};
+addEventListener('keydown',e=>{if(e.code=='KeyU'&&!e.repeat&&!listen&&!FIM)trocarUp()});
+function alvoCena(W,H){if(!UP){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);return}
+ const w=Math.max(2,W*.67|0),h=Math.max(2,H*.67|0);let a=alvoUp;
+ if(!a||a.w!=w||a.h!=h){if(a){gl.deleteFramebuffer(a.ms);gl.deleteFramebuffer(a.fb);gl.deleteRenderbuffer(a.c);gl.deleteRenderbuffer(a.d);gl.deleteTexture(a.t)}
+  a=alvoUp={w,h,ms:gl.createFramebuffer(),fb:gl.createFramebuffer(),c:gl.createRenderbuffer(),d:gl.createRenderbuffer(),t:gl.createTexture()};
+  const n=Math.min(4,gl.getParameter(gl.MAX_SAMPLES));gl.bindFramebuffer(gl.FRAMEBUFFER,a.ms);
+  for(const [r,f,ponto] of [[a.c,gl.RGBA8,gl.COLOR_ATTACHMENT0],[a.d,gl.DEPTH_COMPONENT24,gl.DEPTH_ATTACHMENT]]){gl.bindRenderbuffer(gl.RENDERBUFFER,r);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,n,f,w,h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,ponto,gl.RENDERBUFFER,r)}
+  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,a.t);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,w,h);
+  for(const [k,v] of [['MIN_FILTER',gl.LINEAR],['MAG_FILTER',gl.LINEAR],['WRAP_S',gl.CLAMP_TO_EDGE],['WRAP_T',gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,gl['TEXTURE_'+k],v);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,a.fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,a.t,0);gl.activeTexture(gl.TEXTURE0)}
+ gl.bindFramebuffer(gl.FRAMEBUFFER,a.ms);gl.viewport(0,0,w,h)}
+function ampliar(W,H){if(!UP||!alvoUp)return;const a=alvoUp;
+ progUp=progUp||prog(`out vec2 uv;void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(uv*2.-1.,0,1);}`,
+ `in vec2 uv;uniform sampler2D S;out vec4 F;void main(){vec2 p=1./vec2(textureSize(S,0));vec3 c=texture(S,uv).rgb,n=texture(S,uv+vec2(0,p.y)).rgb,s=texture(S,uv-vec2(0,p.y)).rgb,e=texture(S,uv+vec2(p.x,0)).rgb,o=texture(S,uv-vec2(p.x,0)).rgb;
+ vec3 mn=min(c,min(min(n,s),min(e,o))),mx=max(c,max(max(n,s),max(e,o)));F=vec4(clamp(c+(c*4.-n-s-e-o)*.22,mn,mx),1);}`);
+ gl.bindFramebuffer(gl.READ_FRAMEBUFFER,a.ms);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,a.fb);gl.blitFramebuffer(0,0,a.w,a.h,0,0,a.w,a.h,gl.COLOR_BUFFER_BIT,gl.NEAREST);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.disable(gl.DEPTH_TEST);gl.useProgram(progUp.p);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,a.t);gl.uniform1i(progUp.u('S'),2);gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3);gl.activeTexture(gl.TEXTURE0)}
+/* fechar o jogo: se o navegador não deixar fechar a aba, para tudo e libera a placa */
+$('fecharBt').onclick=e=>confirmar(e.currentTarget,()=>{FIM=true;play=false;try{ac?.close()}catch{}document.exitPointerLock?.();if(document.fullscreenElement)document.exitFullscreen();$('encerrado').style.display='flex';window.close()},'Fechar mesmo?');
 let LIM=60,prox=0;try{LIM=+localStorage.getItem('rato-fps')||60}catch{}
 {const b=$('fpsBt'),t=()=>b.textContent='Limite de FPS: '+LIM;t();b.onclick=()=>{LIM=LIM==60?90:LIM==90?120:60;try{localStorage.setItem('rato-fps',LIM)}catch{}t();b.blur()}}
 /* aba de armas: tecla B abre, 1 a 5 trocam na hora */
@@ -1013,6 +1052,7 @@ function world(){
  for(const b of tiros)draw(bulletM,M(T(b.x,b.y,b.z),RY(Math.atan2(b.dx,b.dz)),RX(-Math.asin(clamp(b.dy,-1,1))),S(1.8,1.8,.8)),tPlain,{glow:6,tint:[1,.35,.2]});
  for(const c of pickups)draw(cheese,M(T(c.x,.15+Math.sin(time*3)*.08,c.z),RY(time),S(.9)),tCheese,{spec:.25,gloss:20,glow:.25,bump:.04});}
 function frame(now){
+ if(FIM)return;
  if(now<prox-1){requestAnimationFrame(frame);return}
  prox=Math.max(prox+1000/(play?LIM:30),now);
  const dt=Math.min(.05,(now-(frame.t||now))/1000);frame.t=now;time+=dt;pollPad(dt);$('wrap').style.cursor=play?'none':'';$('wrap').classList.toggle('jogando',play);$('wrap').classList.toggle('livre',!travado());$('travamsg').style.display=play&&!pc&&!$('wrap').classList.contains('toque')?'':'none';if(play){update(dt);physics(dt);stepProps(dt);mood(dt)}
@@ -1035,7 +1075,7 @@ function frame(now){
  const L=norm([.45,.8,.35]),cs=mapas[mapa].navio?[Math.round(P.x),0,Math.round(P.z)]:[0,0,0],LM=mul(ortho(mapas[mapa].navio?32:A*1.5,1,70),look(cs.map((v,i)=>v+L[i]*34),cs));
  gl.enable(gl.DEPTH_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,SMS,SMS);gl.clear(gl.DEPTH_BUFFER_BIT);
  pr=depth;gl.useProgram(pr.p);gl.uniformMatrix4fv(pr.u('VP'),false,LM);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,2);world();gl.disable(gl.POLYGON_OFFSET_FILL);
- gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.clearColor(...(mapas[mapa].navio?[.64,.77,.84,1]:[.03,.022,.02,1]));gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ alvoCena(W,H);gl.clearColor(...(mapas[mapa].navio?[.64,.77,.84,1]:[.03,.022,.02,1]));gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  pr=main;gl.useProgram(pr.p);const asp=W/H,aa=cam?.ads||0,fov=(menu?(asp<1?1.35:1.05):(asp<1?1.35*conf.fov/105:2*Math.atan(Math.tan(conf.fov*Math.PI/360)/asp))+.13*(P.sp||0)+.16*(P.sl||0))*(1-armaAtual().zoom*(cam?.adsm||0)*aa);if(cam)cam.adsm=(cam.adsm||0)+((on('aim')?1:0)-(cam.adsm||0))*Math.min(1,dt*14);
  gl.uniformMatrix4fv(pr.u('VP'),false,mul(persp(fov,asp,.1,400),mul(RZ(roll+(mapas[mapa].navio?Math.sin(time*.7)*.018:0)),look(eye,at))));view=menu?null:{eye,at,fov,asp,roll};gl.uniformMatrix4fv(pr.u('LM'),false,LM);gl.uniform1i(pr.u('T'),0);gl.uniform1i(pr.u('SM'),1);eyeAtual=eye;gl.uniform3fv(pr.u('eye'),eye);gl.uniform3fv(pr.u('lamp'),LAMP);gl.uniform4fv(pr.u('nev'),mapas[mapa].navio?[.5,.45,.45,.004]:[.018,.014,.016,.035]);gl.uniform1f(pr.u('furLen'),1);
  gl.uniform3f(pr.u('flash'),P.x+Math.sin(heading)*.9,P.y+1.45,P.z+Math.cos(heading)*.9);gl.uniform1f(pr.u('flashI'),flashI);
@@ -1048,6 +1088,7 @@ function frame(now){
  $('hp').style.width=P.hp+'%';$('info').textContent=!wave?'':P.rest>0?`Descanse! Próxima onda em ${Math.ceil(P.rest)}s`:`${P.load>0?'Recarregando':'Balas '+(P.ammo??30)+'/'+armaAtual().mag+' ('+armaAtual().nome+')'} · Onda ${wave} · ${score} pts · ${bots?roaches.length+' gatos':'sem bots'}`;
  $('vig').style.boxShadow=P.hurt>.4?'inset 0 0 90px #c0180088':'none';$('cross').style.display=wave&&!((cam?.adsm||0)>.8&&!(P.nw>.3))?'':'none';$('cross').style.transform=P.cool>.05?'scale(1.25)':'';
  const lu=!menu&&armaAtual().luneta&&(cam?.adsm||0)>.8;$('luneta').style.display=lu?'block':'none';if(!menu&&aa>.15&&!lu)viewModel(eye,at,asp);
+ ampliar(W,H);
  requestAnimationFrame(frame)}
 layout();
 window.claude?.hot?.snapshot(()=>({P,wave,score,roaches,pickups,yaw}));
