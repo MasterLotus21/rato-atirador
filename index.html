@@ -294,10 +294,26 @@ function vmArm(el,h,side){const g=new Geo(),back=el.map((v,i)=>v+(v-h[i])*1.4),m
  for(let k=0;k<4;k++){const z=h[2]-.045+k*.03;g.tube([[h[0]+side*.045,h[1]+.01,z],[h[0]+side*.02,h[1]-.06,z],[h[0]-side*.045,h[1]-.045,z]],t=>.015*(1-t*.4),PINK,6)}
  return g.build()}
 const HAND=[.015,1.13,.7],vmGatilho=vmArm([-.2,.82,0],[-.01,1.04,.27],-1),vmApoio=vmArm([.3,.84,.42],HAND,1);
+/* patinhas da subida: palma, almofadas, 4 dedos curvados com unhas e antebraço peludo (dedos para +z) */
+function pata(lado){const g=new Geo(),claro=PINK.map(v=>Math.min(1,v*1.08));
+ g.ell([0,0,0],[.062,.034,.06],PINK,0,18,12);g.ell([0,-.024,-.004],[.038,.016,.034],claro);
+ for(let k=0;k<4;k++){const u=k-1.5,x=u*.031,l=1-Math.abs(u)*.12,p=[[x*.8,.004,.03],[x,.014,.07*l+.01],[x*1.12,.002,.105*l+.01],[x*1.18,-.026,.122*l+.01]];
+  g.tube(p,t=>.0175-.006*t,PINK,9);g.ell(p[2],[.0145,.0145,.0145],PINK);g.ell(p[3],[.0125,.012,.0135],claro);g.tube([p[3],[p[3][0],p[3][1]-.02,p[3][2]+.008]],t=>.006*(1-t)+.0008,[.85,.78,.68],6)}
+ const d=[[-lado*.04,-.004,-.005],[-lado*.074,0,.025],[-lado*.086,-.018,.052]];g.tube(d,t=>.019-.006*t,PINK,9);g.ell(d[2],[.013,.013,.014],claro);
+ return g.build()}
+function braco(){const g=new Geo();g.tube([[0,0,0],[0,0,.33],[0,0,.66],[0,0,1]],t=>.07-.032*t,[.5,.43,.36],14);
+ for(let i=11;i<g.v.length;i+=STR)g.v[i]=.022;return g.build()}
+const patas=[pata(1),pata(-1)],antebraco=braco();
+/* desenha o braço do ombro (a) até o punho (b) e a patinha na ponta */
+function bracinho(base,a,b,i,dobra){const d=sub(b,a),l=Math.hypot(...d)||1,o={fur:18,spec:.05,gloss:10,tint:[.8,.78,.76]};
+ draw(antebraco,M(base,T(...a),RY(Math.atan2(d[0],d[2])),RX(-Math.asin(clamp(d[1]/l,-1,1))),S(1,1,l)),tPlain,o);
+ draw(patas[i],M(base,T(...b),RY((i?1:-1)*.12),RX(dobra),S(1.25)),tSkin,{spec:.12,gloss:15,tint:[.82,.68,.68]})}
+/* fases da subida: esticar, agarrar a borda, empurrar para baixo e soltar */
+const fases=(t,i)=>{const u=clamp(t-i*.05,0,1);return {vai:ease(0,.24,u),puxa:ease(.36,.78,u),sai:ease(.8,1,t)}};
 const arma1=carabina(false),vmMetal=arma1.metal,vmWood=arma1.corpo;
 function viewModel(eye,at,asp){const V=look(eye,at),W=new Float32Array([V[0],V[4],V[8],0,V[1],V[5],V[9],0,V[2],V[6],V[10],0,...eye,1]),
   a=cam.adsm||0,q=a*a*(3-2*a),t=P.load||0,k=J.kick[0],tilt=ease(0,.2,t)*(1-ease(1.4,RELOAD,t)),v=P.speed||0,
-  px=.2*(1-q)+Math.sin(P.walk)*.012*v*(1-q),py=-.22+.105*q+Math.abs(Math.cos(P.walk))*.01*v*(1-q)-tilt*.03,pz=-.66+.04*q+k*.3;
+  px=.2*(1-q)+Math.sin(P.walk)*.012*v*(1-q),py=-.22+.105*q+Math.abs(Math.cos(P.walk))*.01*v*(1-q)-tilt*.03-(P.guarda||0)*.45,pz=-.66+.04*q+k*.3;
  /* o cano acompanha o cursor, mas só um pouco, para nunca sair do lugar */
  let ay=0,ap=0;const al=mira.alvo;
  if(al){const d=sub(al,eye),c=[0,1,2].map(i=>V[i]*d[0]+V[4+i]*d[1]+V[8+i]*d[2]),x=c[0]-px,y=c[1]-py,z=Math.min(-.3,c[2]-pz);
@@ -308,9 +324,9 @@ function viewModel(eye,at,asp){const V=look(eye,at),W=new Float32Array([V[0],V[4
  gl.clear(gl.DEPTH_BUFFER_BIT);
  gl.uniformMatrix4fv(pr.u('VP'),false,mul(persp(1.02,asp,.02,20),V));
  gl.uniformMatrix4fv(pr.u('LM'),false,T(9,9,0));
- if(P.climb){const c=P.climb.t,sobe=ease(0,.2,c),puxa=ease(.25,.75,c),sai=ease(.8,1,c);
-  [[vmGatilho,-1],[vmApoio,1]].forEach(([mao,lado],i)=>{const alt=Math.sin(c*Math.PI*4+i*Math.PI)*.04;
-   draw(mao,M(W,T(lado*(.05+.12*sobe),-.6+.55*sobe-.4*puxa-.3*sai+alt,-.75+.12*puxa),RX(.5*sobe-.9*puxa),RY(Math.PI),T(0,-1.1,-.4)),tSkin,{spec:.2,gloss:20})});return}
+ if(P.climb){[-1,1].forEach((lado,i)=>{const {vai,puxa,sai}=fases(P.climb.t,i),
+   mao=[lado*(.34-.12*vai+.05*puxa),-.55+.45*vai-.27*puxa-.3*sai,-.5-.2*vai+.14*puxa],ombro=[lado*.52,-.68-.1*puxa-.25*sai,-.12];
+   bracinho(M(W,RY(Math.PI)),[-ombro[0],ombro[1],-ombro[2]],[-mao[0],mao[1],-mao[2]],lado<0?0:1,-.3*vai+.7*puxa)});return}
  draw(vmMetal,G,tPlain,{spec:.8,gloss:40});draw(vmWood,G,tPlain,{spec:.25,gloss:20});draw(redDot,G,tPlain,{glow:9});
  const pega=ease(.1,.45,t)*(1-ease(1.3,1.55,t)),desce=-.4*ease(.45,.7,t)*(1-ease(.75,1.2,t)),
   o=[-HAND[0]*pega,(1.02-HAND[1])*pega+desce,(.49-HAND[2])*pega];
@@ -635,8 +651,8 @@ function collide(o,r,y=0){for(const so of solids){if(so[3].h<=y+.25)continue;con
 const ground=(x,z,y)=>solids.reduce((g,so)=>so[3].h<=y+.3&&so[3].h>g&&surf(so,x,z).d<.3?so[3].h:g,0);
 function startClimb(){if(!play||P.climb||P.air)return;let hit=null;for(const so of solids){const h=so[3].h;if(h<=P.y+.25||h-P.y>3.2)continue;const q=surf(so,P.x,P.z);if(q.d<1.1&&(!hit||q.d<hit.q.d))hit={q,h}}
  if(!hit)return;const {q,h}=hit,k=q.d+.6;
- P.slide=0;P.vx=P.vz=0;P.climb={t:0,dur:.45+(h-P.y)*.2,x0:P.x,y0:P.y,z0:P.z,x1:P.x-q.nx*k,z1:P.z-q.nz*k,h};P.w=0;heading=Math.atan2(-q.nx,-q.nz);setDuck(false);sound(220,.12,.06,'triangle')}
-function stepClimb(dt){const C=P.climb;C.t+=dt/C.dur;const t=Math.min(1,C.t),up=ease(0,.72,t),fw=ease(.6,1,t);
+ P.slide=0;P.vx=P.vz=0;P.climb={t:0,dur:.6+(h-P.y)*.24,x0:P.x,y0:P.y,z0:P.z,x1:P.x-q.nx*k,z1:P.z-q.nz*k,h};P.w=0;heading=Math.atan2(-q.nx,-q.nz);setDuck(false);sound(220,.12,.06,'triangle')}
+function stepClimb(dt){const C=P.climb;P.guarda=1;C.t+=dt/C.dur;const t=Math.min(1,C.t),up=ease(0,.72,t),fw=ease(.6,1,t);
  P.y=C.y0+(C.h-C.y0)*up+Math.sin(fw*Math.PI)*.12;P.x=C.x0+(C.x1-C.x0)*fw;P.z=C.z0+(C.z1-C.z0)*fw;P.speed=.8;P.walk+=dt*11;P.vy=0;P.w=0;P.c=0;
  if(t>=1){P.climb=null;P.y=C.h;sound(120,.08,.08,'triangle')}}
 const burst=(x,y,z,c,n)=>{for(let i=0;i<n;i++)bits.push({x,y,z,vx:R()*4-2,vy:R()*3+1,vz:R()*4-2,l:.5+R()*.5,c})};
@@ -647,6 +663,7 @@ function update(dt){
  mouseFire=on('fire');let ix=mv.x+pm.x+on('right')-on('left'),iy=-mv.y-pm.y+on('up')-on('down');
  yaw+=((keys.ArrowLeft||0)-(keys.ArrowRight||0))*dt*2.4;
  const l=Math.max(1,Math.hypot(ix,iy));ix/=l;iy/=l;
+ if(!P.climb)P.guarda=Math.max(0,(P.guarda||0)-dt*5);
  if(P.climb){stepClimb(dt)}else{
  /* corrida, embalo e deslize */
  if(duck&&(-mv.y>.85||(on('run')&&iy>0)))setDuck(false);
@@ -704,8 +721,6 @@ function draw(mesh,m,t=tPlain,o){gl.uniformMatrix4fv(pr.u('Mo'),false,m);gl.bind
   gl.drawElements(gl.TRIANGLES,mesh.n,gl.UNSIGNED_INT,0);
   if(o.fur){for(let k=1;k<=o.fur;k++){gl.uniform1f(pr.u('sh'),k/o.fur);gl.drawElements(gl.TRIANGLES,mesh.n,gl.UNSIGNED_INT,0)}}return}
  gl.drawElements(gl.TRIANGLES,mesh.n,gl.UNSIGNED_INT,0)}
-/* subida: estica as mãos, agarra, puxa o corpo e solta */
-const maoSubindo=t=>({a:-2.3*ease(0,.18,t)+1.8*ease(.25,.72,t)+.5*ease(.8,1,t),abre:ease(0,.18,t)-ease(.85,1,t)});
 function world(){
  for(const s of scene)draw(s.mesh,s.m,s.t,s.o);
  const bob=Math.abs(Math.sin(P.walk))*.05*P.speed,rat=M(T(P.x,P.y+bob,P.z),RY(heading)),breathe=1+Math.sin(time*5)*.008,F={fur:26,spec:.06,gloss:10};
@@ -720,7 +735,8 @@ function world(){
   G0=M(arms,T(0,0,-k*.45),T(0,1.17,.25),RX(-k*.5-tilt*.2+J.bob[0]*.4),RZ(tilt*.55+J.roll[0]*.5),T(0,-1.17,-.25)),
   G=G0,GG=G,
   th=t?ease(.1,.45,t)*.95-ease(.75,1.15,t)*.72-ease(1.3,1.55,t)*.23:0;
- if(!fp&&P.climb)[[armR,.75,0],[armL,-.35,.6]].forEach(([a,ab,extra],i)=>{const h=maoSubindo(P.climb.t),puxa=Math.sin(P.climb.t*Math.PI*4+i*Math.PI)*.18*h.abre,m=M(arms,T(...a.sh),RX(h.a+extra*h.abre+puxa),RY(ab*h.abre),T(...a.sh.map(v=>-v)));draw(a.fur,m,tPlain,F);draw(a.skin,m,tSkin,{spec:.25,gloss:20})});
+ if(!fp&&P.climb)[1,-1].forEach((lado,i)=>{const {vai,puxa,sai}=fases(P.climb.t,i),
+  mao=[lado*(.24+.18*vai),1.05+.68*vai-.62*puxa+.08*sai,.3+.28*vai-.08*puxa-.18*sai];bracinho(up,[lado*.25,1.3,.03],mao,i,-.5*vai+.8*puxa)});
  if(!fp&&!P.climb){
  draw(gunMetal,GG,tPlain,{spec:.8,gloss:40});draw(gunWood,GG,tPlain,{spec:.25,gloss:20});draw(redDot,GG,tPlain,{glow:9});
  if(!t||t<.25)draw(magM,M(GG,T(0,1.08,.49)),tPlain,{spec:.9,gloss:45});
