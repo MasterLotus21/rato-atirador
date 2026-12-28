@@ -30,6 +30,14 @@ canvas{display:block;width:100%;height:100%}
 #wrap #menu button{margin-bottom:5px;padding-top:8px;padding-bottom:8px}
 #wrap #menu{justify-content:safe center}
 @media (max-height:700px){#wrap #menu h1{font-size:clamp(26px,7vh,44px)}#wrap #menu button,#wrap #menu #go{padding-top:3px;padding-bottom:3px;margin-bottom:3px;font-size:13px}#wrap #menu p,#wrap #menu .cen,#wrap #menu .studio{display:none}}
+#video{display:none;position:fixed;inset:0;z-index:30;background:#0d0906f5;flex-direction:column;align-items:center;justify-content:safe center;gap:14px;color:#f4e6cc;font:600 18px system-ui;overflow:auto}
+#video h2{font:400 40px Georgia,serif;color:#f0cf85;margin:0}
+#video button,#video label{width:min(520px,86vw);box-sizing:border-box;padding:16px 22px;border-radius:10px;border:1px solid #e0a33a66;background:#2a1d12;color:inherit;font:inherit}
+#video button{cursor:pointer}#video label{display:flex;gap:14px;align-items:center}#video input{flex:1}
+#wrap #cfg>div{max-width:none;width:min(1100px,94vw);font-size:18px}#cfg h2{font-size:38px;margin-bottom:16px}
+#cfg button{font-size:17px;padding:11px 20px}#cfg p{font-size:16px}#cfg label{padding:9px 0;font-size:18px}
+#cfg input[type=range]{width:240px}
+@media (min-width:900px){#cfg>div{display:grid;grid-template-columns:1fr 1fr;column-gap:48px;align-content:start}#cfg>div>h2,#cfg>div>button,#cfg>div>p{grid-column:1/-1}#cfg>div>button{justify-self:start}}
 </style>
 </head>
 <body>
@@ -101,7 +109,7 @@ canvas{display:block;width:100%;height:100%}
 <button id="rein" aria-label="Reiniciar jogo">↻</button><button id="sair">☰ Menu</button><button id="bots">Bots: ligados</button><button id="gear" aria-label="Configurar controles">⚙</button><div id="cfg"></div>
 <div id="padmsg" style="display:none">🎮 Ligue o controle e aperte qualquer botão</div>
 <div id="menu"><div id="moldura" aria-hidden="true"></div><div class="studio">MasterLotus apresenta</div><h1 id="title">Rato Atirador</h1><p id="msg">Os gatos invadiram o porão, e estão armados. Só um rato armado pode dar um jeito nisso.</p>
-<div class="cen">Cenário</div><button data-mapa="teste">Cenário de teste</button><button data-mapa="deposito">Navio cargueiro</button><button id="go">Jogar</button><button id="armasBt">Armas</button><button id="fpsBt"></button><button id="upBt"></button><button id="opt">Controles e vídeo</button><button id="credBtn">Créditos</button><button id="fecharBt">Fechar jogo</button><div class="by">Um jogo de Carlos Pereira Sales</div></div>
+<div class="cen">Cenário</div><button data-mapa="teste">Cenário de teste</button><button data-mapa="deposito">Navio cargueiro</button><button id="go">Jogar</button><button id="armasBt">Armas</button><button id="vidBt">Vídeo</button><button id="opt">Controles</button><button id="credBtn">Créditos</button><button id="fecharBt">Fechar jogo</button><div class="by">Um jogo de Carlos Pereira Sales</div></div>
 <div id="cred"><h2>MASTERLOTUS</h2>
 <p><i>CRIAÇÃO E DIREÇÃO</i>Carlos Pereira Sales</p>
 <p><i>ASSISTENTE DE DESENVOLVIMENTO</i>Claude, IA da Anthropic</p>
@@ -155,7 +163,7 @@ canvas{display:block;width:100%;height:100%}
 <div id="splash"><svg viewBox="0 0 130 95" fill="none" stroke="#f0cf85" stroke-width="2.5" stroke-linejoin="round">
 <path d="M65 8C50 28 50 55 65 76C80 55 80 28 65 8Z"/><path d="M65 76C40 74 24 54 26 28C46 34 60 52 65 76ZM65 76C90 74 106 54 104 28C84 34 70 52 65 76Z"/><path d="M65 78C42 90 18 80 6 58C28 52 52 60 65 78ZM65 78C88 90 112 80 124 58C102 52 78 60 65 78Z"/></svg>
 <b>MasterLotus</b><span>APRESENTA</span><small>Toque para pular</small></div>
-<div id="luneta"></div><div id="encerrado"><h2>Jogo encerrado</h2><p>Pode fechar esta aba.</p><button onclick="location.reload()">Abrir de novo</button></div><button id="armasHud">Armas (B)</button>
+<div id="luneta"></div><div id="video"><h2>Vídeo</h2><button id="fpsBt"></button><button id="upBt"></button><label>Campo de visão (FOV) <b id="fov2"></b><input type="range" id="fovR" min="70" max="120" step="5"></label><button id="vidSai">Voltar</button></div><div id="encerrado"><h2>Jogo encerrado</h2><p>Pode fechar esta aba.</p><button onclick="location.reload()">Abrir de novo</button></div><button id="armasHud">Armas (B)</button>
 <div id="arsenal"><h2>Escolha sua arma</h2><div id="lista"></div><button id="fechaArs">Voltar</button></div>
 <button id="rot">⟳ Girar tela</button>
 </div>
@@ -412,8 +420,10 @@ function viewModel(eye,at,asp){const V=look(eye,at),W=new Float32Array([V[0],V[4
  if(al){const d=sub(al,eye),c=[0,1,2].map(i=>V[i]*d[0]+V[4+i]*d[1]+V[8+i]*d[2]),x=c[0]-px,y=c[1]-py,z=Math.min(-.3,c[2]-pz);
   ay=clamp(Math.atan2(x,-z),-.25,.25)*(1-q);ap=clamp(Math.atan2(y,Math.hypot(x,z)),-.15,.2)*(1-q)}
  const w=P.nw||0,l=P.lean||0,r=(P.sp||0)*(1-q)*(1-w);
- ay+=BC.sx-w*.45-r*.65;ap+=BC.sy+w*1.05-r*.3;
- const G=M(W,T(px-w*.05-r*.04,py+w*.02-r*.05,pz+w*.1),RY(-ay),RX(ap+k*.25-tilt*.1),RZ(-tilt*.75-l*.25+w*.45+r*.25),RY(Math.PI),T(0,-1.19,-.3));
+ ay+=BC.sx-w*.15-r*.65;ap+=BC.sy-w*.45-r*.3;
+ const G=M(W,T(px-w*.05-r*.04,py-w*.14-r*.05,pz+w*.1),RY(-ay),RX(ap+k*.25-tilt*.1),RZ(-tilt*.75-l*.25+w*.45+r*.25),RY(Math.PI),T(0,-1.19,-.3));
+ {const t2=armaAtual().tip,q2=[0,1,2].map(i=>G[4+i]*1.19+G[8+i]*t2+G[12+i]),c=[0,1,2].map(i=>V[i]*q2[0]+V[4+i]*q2[1]+V[8+i]*q2[2]+V[12+i]),k2=Math.tan(FOVM/2)/Math.tan(.51);
+  P.boca=[0,1,2].map(i=>W[i]*c[0]*k2+W[4+i]*c[1]*k2+W[8+i]*c[2]+W[12+i]);P.bocaT=time}
  gl.clear(gl.DEPTH_BUFFER_BIT);
  gl.uniformMatrix4fv(pr.u('VP'),false,mul(persp(1.02,asp,.02,20),V));
  gl.uniformMatrix4fv(pr.u('LM'),false,T(9,9,0));
@@ -624,7 +634,7 @@ function usarMapa(n){mapa=mapas[n]?n:'teste';const m=mapas[mapa];A=m.A||16*m.k;B
  for(const b of document.querySelectorAll('[data-mapa]'))b.classList.toggle('sel',b.dataset.mapa==mapa);try{localStorage.setItem('rato-mapa',mapa)}catch{}}
 usarMapa((()=>{try{return localStorage.getItem('rato-mapa')}catch{return 0}})());
 let corpos=[],tiros=[],bots=true,P,roaches,bullets,bits,pickups,wave,score,play=false,yaw=Math.PI,pitch=.26,flashI=0,time=0,shake=0,heading=Math.PI,cam=null;
-let armaSel=2;
+let armaSel=2,FOVM=1.2;
 function reset(){tiros=[];corpos=[];restaurarCaixas();P={arm:armaSel,mun:ARMAS.map(a=>a.mag),x:0,y:0,z:4,vy:0,hp:100,ammo:ARMAS[armaSel].mag,load:0,walk:0,speed:0,cool:0,hurt:0};roaches=[];bullets=[];bits=[];props=[];pickups=[{x:-3,z:-2},{x:8,z:2}];wave=0;score=0;yaw=heading=Math.PI;cam=null;const m=mapas[mapa];[P.x,P.z]=m.inicio;pickups=m.queijos.map(([x,z])=>({x,z}))}
 reset();
 function newWave(){wave++;tiros=[];if(!bots)return;for(let i=0;i<Math.min(6,1+wave);i++){const k=R()*4|0,c=mapas[mapa].navio?NA:A,b=c-2,u=R()*2-1,w=u*(BX-3),l=u*(c-3),e=BX-2;const [x,z]=[[w,-b],[w,b],[-e,l],[e,l]][k],chefe=wave>2&&!i;roaches.push({x,z,a:0,s:chefe?1.75:1.28+R()*.14,v:2.8+Math.min(wave,8)*.2,ph:R()*9,hit:0,hp:chefe?10:4,cor:chefe?2:R()*3|0,st:'ir',t:0,preso:0,lado:1,anda:0,flash:0,balas:0})}}
@@ -720,24 +730,24 @@ const label=c=>typeof c=='number'?(['A / ✕','B / ○','X / □','Y / △','LB 
  :({Mouse0:'Clique esquerdo',Mouse1:'Botão do meio',Mouse2:'Clique direito',Mouse3:'Lateral 1',Mouse4:'Lateral 2',WheelUp:'Rolar para cima',WheelDown:'Rolar para baixo',Space:'Espaço',ShiftLeft:'Shift esq.',ShiftRight:'Shift dir.',ControlLeft:'Ctrl esq.'}[c]||c.replace(/^Key|^Digit/,''));
 function assign(v){const m=conf[listen.d],a=listen.a;for(const o in m)if(m[o]===v)m[o]=m[a];m[a]=v;listen=null;save();render(a)}
 function render(focus){const m=conf[tab],kb=tab=='kb';
- $('cfg').innerHTML=`<div><h2>Controles</h2><button data-t="kb" class="${kb?'on':''}">Teclado e mouse</button> <button data-t="pad" class="${kb?'':'on'}">Controle</button>
+ $('cfg').innerHTML=`<div><h2>Controles</h2><p><button data-t="kb" class="${kb?'on':''}">Teclado e mouse</button> <button data-t="pad" class="${kb?'':'on'}">Controle</button></p>
  <p>${listen?(kb?'Aperte a tecla que você quer (ou botão direito, do meio ou roda). Para usar o clique esquerdo, clique numa área vazia. Esc cancela.':'Aperte um botão do controle.'):(kb?'Clique num comando e aperte a tecla que você quer. O mouse move a mira.':'Analógico esquerdo anda, direito mira. Aperte um botão no controle para ele ser detectado.')}</p>
  ${Object.keys(m).map(a=>`<label>${NAMES[a]}<button data-a="${a}" class="${listen&&listen.a==a?'on':''}">${listen&&listen.a==a?'Aperte a tecla…':label(m[a])}</button></label>`).join('')}
  <label>Sensibilidade ${kb?'do mouse':'da mira'}<input type="range" data-s="${kb?'ms':'ps'}" min="0.3" max="2.5" step="0.1" value="${conf[kb?'ms':'ps']}"></label>
- <label><span>Campo de visão (FOV) <b id="fovv">${conf.fov}</b></span><input type="range" data-s="fov" min="70" max="120" step="5" value="${conf.fov}"></label>
  <label>Inverter mira vertical<button data-inv>${conf.inv?'Sim':'Não'}</button></label>
  
  ${kb?'':'<p id="diag"></p>'}
  ${wave?'<p><button data-rei>Reiniciar jogo</button> <button data-menu>Menu principal</button></p>':''}
  <p><button data-bots>${bots?'Bots: ligados':'Bots: desligados'}</button></p>
  <p><button data-teste>Testar mouse</button></p>
+ <p><button data-video>Vídeo</button></p>
  <p><button data-def>Restaurar padrão</button> <button data-x class="on">${resume?'Voltar ao jogo':'Voltar'}</button></p></div>`;
  if(focus)$('cfg').querySelector(`[data-a="${focus}"]`)?.focus()}
 function openCfg(){if(isOpen())return;resume=play;play=false;for(const k in keys)keys[k]=0;mouseFire=firing=false;soltar();$('cfg').style.display='block';render()}
 function closeCfg(){listen=null;$('cfg').style.display='none';play=resume;document.activeElement?.blur()}
 $('gear').onclick=e=>{e.currentTarget.blur();openCfg()};
 $('cfg').onclick=e=>{const b=e.target.closest('button');if(!b||performance.now()-listenAt<300)return;const d=b.dataset;
- if('bots'in d){alternarBots();return}if('menu'in d){confirmar(e.target.closest('button'),voltarMenu,'Sair?');return}if('rei'in d){confirmar(e.target.closest('button'),()=>{reiniciar();travar()});return}if('teste'in d){testarMouse();return}if(d.t){tab=d.t;listen=null}else if(d.a){listen={d:tab,a:d.a}}else if('as'in d)conf.assist=!conf.assist;else if('inv'in d)conf.inv=!conf.inv;else if('def'in d){conf=copy(DEF);listen=null}else if('x'in d){closeCfg();if(play)travar();return}save();render(d.a)};
+ if('video'in d){abrirVideo();return}if('bots'in d){alternarBots();return}if('menu'in d){confirmar(e.target.closest('button'),voltarMenu,'Sair?');return}if('rei'in d){confirmar(e.target.closest('button'),()=>{reiniciar();travar()});return}if('teste'in d){testarMouse();return}if(d.t){tab=d.t;listen=null}else if(d.a){listen={d:tab,a:d.a}}else if('as'in d)conf.assist=!conf.assist;else if('inv'in d)conf.inv=!conf.inv;else if('def'in d){conf=copy(DEF);listen=null}else if('x'in d){closeCfg();if(play)travar();return}save();render(d.a)};
 $('cfg').oninput=e=>{conf[e.target.dataset.s]=+e.target.value;$('fovv').textContent=conf.fov;save()};
 const stop=e=>{e.preventDefault();e.stopImmediatePropagation()};
 addEventListener('keydown',e=>{if(listen){stop(e);if(e.code=='Escape'){listen=null;render()}else if(listen.d=='kb')assign(e.code);return}
@@ -850,6 +860,9 @@ $('sair').onclick=e=>{e.currentTarget.blur();confirmar(e.currentTarget,voltarMen
 /* ---------- abertura e créditos ---------- */
 const skip=()=>{const e=$('splash');e.style.opacity=0;e.style.pointerEvents='none';setTimeout(()=>e.style.display='none',800)};
 $('splash').onclick=skip;
+function abrirVideo(){$('fovR').value=conf.fov;$('fov2').textContent=conf.fov;$('video').style.display='flex'}
+$('vidBt').onclick=e=>{e.currentTarget.blur();abrirVideo()};$('vidSai').onclick=()=>$('video').style.display='none';
+$('fovR').oninput=e=>{conf.fov=+e.target.value;$('fov2').textContent=conf.fov;save()};
 /* upscaling: desenha a 67% e amplia com realce de nitidez (estilo FSR 1, não é DLSS) */
 let UP=false,FIM=false,alvoUp=null,progUp=null;try{UP=localStorage.getItem('rato-up')=='1'}catch{}
 const rotuloUp=()=>$('upBt').textContent='Upscaling: '+(UP?'ligado':'desligado');rotuloUp();
@@ -990,13 +1003,19 @@ function update(dt){
  P.rel=(P.rel||0)+(clamp(rel,-2.4,2.4)-(P.rel||0))*Math.min(1,dt*18);
  P.cool-=dt;P.fogo-=dt;P.hurt-=dt;P.c=(P.c||0)+(((duck&&!shooting)||P.slide>0?1:0)-(P.c||0))*Math.min(1,dt*14);
  P.ammo??=30;stepLoad(dt);if(P.ammo<=0)reload();
- if(shooting&&P.cool<=0&&!(P.load>0)&&P.ammo>0&&!(P.nw>.7)){P.cool=armaAtual().cad;P.fogo=.05;P.ammo--;if(P.arm==3||P.arm==4)sound(70,.25,.3,'sawtooth');J.kick[1]+=2.6;drop(shellM,.45,.12,1.44-.38*P.c,2+R(),1.2+R(),3,1800);const mx=P.x+P.lx+Math.sin(ya)*1.05,mz=P.z+P.lz+Math.cos(ya)*1.05,my=P.y+1.44-.38*P.c;
+ if(shooting&&P.cool<=0&&!(P.load>0)&&P.ammo>0&&!(P.nw>.7)){P.cool=armaAtual().cad;P.fogo=.05;P.ammo--;if(P.arm==3||P.arm==4)sound(70,.25,.3,'sawtooth');J.kick[1]+=2.6;if(!fpOn()&&!on('aim'))drop(shellM,.45,.12,1.44-.38*P.c,2+R(),1.2+R(),3,1800);let mx0,my0,mz0;const mx=P.x+P.lx+Math.sin(ya)*1.05,mz=P.z+P.lz+Math.cos(ya)*1.05,my=P.y+1.44-.38*P.c;
   let dx=fx,dy=-.04,dz=fz;
   if(!T0&&!on('aim')&&!fpOn())[dx,dy,dz]=norm(sub(miraLivre(),[mx,my,mz]));
   if(on('aim')||fpOn()){const vp=pitch-.2;dx=fx*Math.cos(vp);dz=fz*Math.cos(vp);dy=(.28-Math.sin(vp)*7)/6}
   if(T0){const perto=Math.hypot(T0[0]-P.x,T0[2]-P.z)<1.6;[dx,dy,dz]=norm(sub(T0,perto?[P.x+P.lx,my,P.z+P.lz]:[mx,my,mz]))}
   if(!T0&&fpOn()&&view){const C=acharAlvo(.5,.5),perto=Math.hypot(C[0]-P.x,C[2]-P.z)<1.6;[dx,dy,dz]=norm(sub(C,perto?[P.x+P.lx,my,P.z+P.lz]:[mx,my,mz]))}
-  {const g=armaAtual();for(let k=0;k<g.n;k++){const [ux,uy,uz]=norm([dx,dy,dz].map(v=>v+(R()-.5)*g.abre));bullets.push({x:mx,y:my,z:mz,dx:ux,dy:uy,dz:uz,l:1,dano:g.dano})}}flashI=4;shake=.04;shot()}
+  const bate=q=>q[1]<0||solids.find(so=>q[1]<so[3].h&&surf(so,q[0],q[2]).d<0),gato=q=>roaches.some(r=>Math.hypot(q[0]-r.x,q[2]-r.z)<.32*r.s&&q[1]<GATO_H*r.s);
+  let ini=[mx,my,mz],alvo=ini,preso=null;for(let t=0;t<80;t+=.2){alvo=[mx+dx*t,my+dy*t,mz+dz*t];if(bate(alvo)||gato(alvo))break}
+  if(P.boca&&time-P.bocaT<.2)ini=P.boca;
+  const peito=[P.x,my,P.z];for(let k=1;k<=12&&!preso;k++){const q=peito.map((v,i)=>v+(ini[i]-v)*k/12),o=bate(q);if(o)preso={q,o}}
+  if(preso){if(preso.o.cx)acertarCaixa(preso.o.cx,{x:preso.q[0],y:preso.q[1],z:preso.q[2],dx,dy,dz});burst(...preso.q,[1,.65,.25],4)}
+  else{const v=sub(alvo,ini);if(v[0]*dx+v[1]*dy+v[2]*dz>.5)[dx,dy,dz]=norm(v);[mx0,my0,mz0]=ini}
+  if(!preso){const g=armaAtual();for(let k=0;k<g.n;k++){const [ux,uy,uz]=norm([dx,dy,dz].map(v=>v+(R()-.5)*g.abre));bullets.push({x:mx0,y:my0,z:mz0,dx:ux,dy:uy,dz:uz,l:1,dano:g.dano})}}flashI=4;shake=.04;shot()}
  for(const b of bullets){for(let k=0,n=Math.ceil(90*dt/.25);k<n&&b.l>0;k++){const s=90*dt/n;b.x+=b.dx*s;b.y+=b.dy*s;b.z+=b.dz*s;
    for(const r of roaches)if(r.hp>0&&Math.hypot(b.x-r.x,b.z-r.z)<.32*r.s&&b.y<GATO_H*r.s){r.hp-=b.dano||1;r.hit=.1;if(r.f){r.f.vinc=(r.f.vinc||0)-3;r.f.vrol=(r.f.vrol||0)+(R()-.5)*7;r.f.vor=(r.f.vor||0)+6}if(r.hp<=0)tombar(r,b);b.l=0;burst(b.x,b.y,b.z,[.9,.5,.3],5);if(r.hp<=0){score+=r.s>1.5?50:10;burst(r.x,.3,r.z,[.4,.2,.07],16);sound(650,.3,.12,'sawtooth');if(R()<.12)pickups.push({x:r.x,z:r.z})}break}
    const alvo=b.l>0&&solids.find(so=>b.y<so[3].h&&surf(so,b.x,b.z).d<0);
@@ -1038,7 +1057,7 @@ function world(){
  if(!fp&&P.climb)[1,-1].forEach((lado,i)=>{const {vai,puxa,sai}=fases(P.climb.t,i),
   mao=[lado*(.24+.18*vai),1.05+.68*vai-.62*puxa+.08*sai,.3+.28*vai-.08*puxa-.18*sai];bracinho(up,[lado*.25,1.3,.03],mao,i,-.5*vai+.8*puxa)});
  if(!fp&&!P.climb){
- const W3=armaAtual(),tp=W3.tp||[gunMetal,gunWood];draw(tp[0],GG,tPlain,{spec:.8,gloss:40});draw(tp[1],GG,tPlain,{spec:.25,gloss:20});if(!W3.luneta)draw(redDot,GG,tPlain,{glow:9});
+ const W3=armaAtual();if(pr===main){P.boca=[0,1,2].map(i=>GG[4+i]*1.19+GG[8+i]*W3.tip+GG[12+i]);P.bocaT=time}const tp=W3.tp||[gunMetal,gunWood];draw(tp[0],GG,tPlain,{spec:.8,gloss:40});draw(tp[1],GG,tPlain,{spec:.25,gloss:20});if(!W3.luneta)draw(redDot,GG,tPlain,{glow:9});
  if((P.arm==1||P.arm==2)&&(!t||t<.25))draw(magM,M(GG,T(0,1.08,.49)),tPlain,{spec:.9,gloss:45});
  const A2=[[armR,GG],[armL,t?M(arms,T(...armL.sh),RX(th),T(...armL.sh.map(v=>-v))):GG]];
  for(const [a,m] of A2){draw(a.fur,m,tPlain,F);draw(a.skin,m,tSkin,{spec:.25,gloss:20})}
@@ -1079,7 +1098,7 @@ function frame(now){
  pr=main;gl.useProgram(pr.p);const asp=W/H,aa=cam?.ads||0,fov=(menu?(asp<1?1.35:1.05):(asp<1?1.35*conf.fov/105:2*Math.atan(Math.tan(conf.fov*Math.PI/360)/asp))+.13*(P.sp||0)+.16*(P.sl||0))*(1-armaAtual().zoom*(cam?.adsm||0)*aa);if(cam)cam.adsm=(cam.adsm||0)+((on('aim')?1:0)-(cam.adsm||0))*Math.min(1,dt*14);
  gl.uniformMatrix4fv(pr.u('VP'),false,mul(persp(fov,asp,.1,400),mul(RZ(roll+(mapas[mapa].navio?Math.sin(time*.7)*.018:0)),look(eye,at))));view=menu?null:{eye,at,fov,asp,roll};gl.uniformMatrix4fv(pr.u('LM'),false,LM);gl.uniform1i(pr.u('T'),0);gl.uniform1i(pr.u('SM'),1);eyeAtual=eye;gl.uniform3fv(pr.u('eye'),eye);gl.uniform3fv(pr.u('lamp'),LAMP);gl.uniform4fv(pr.u('nev'),mapas[mapa].navio?[.5,.45,.45,.004]:[.018,.014,.016,.035]);gl.uniform1f(pr.u('furLen'),1);
  gl.uniform3f(pr.u('flash'),P.x+Math.sin(heading)*.9,P.y+1.45,P.z+Math.cos(heading)*.9);gl.uniform1f(pr.u('flashI'),flashI);
- world();
+ FOVM=fov;world();
  if(!menu){const q=[...miraLivre(),1].map((v,i)=>i<3?v+(at[i]-v)*aa:v),V=mul(persp(fov,asp,.1,400),mul(RZ(roll+(mapas[mapa].navio?Math.sin(time*.7)*.018:0)),look(eye,at))),h=i=>V[i]*q[0]+V[4+i]*q[1]+V[8+i]*q[2]+V[12+i];$('cross').style.top=(.5-h(1)/h(3)*.5)*100+'%';$('cross').style.left=(.5+h(0)/h(3)*.5)*100+'%';if(porCursor()&&!on('aim')){$('cross').style.left=mira.x*100+'%';$('cross').style.top=mira.y*100+'%'}}
  if(mapas[mapa].navio){if(pr===main)desenharMar(eyeAtual)}else draw(lampBulb,T(...LAMP),tPlain,{glow:12});draw(lampCord,T(...LAMP));
  for(const b of bullets){const c=Math.min(.7,(1-b.l)*9);if(c>.02)draw(bulletM,M(T(b.x-b.dx*c,b.y-b.dy*c,b.z-b.dz*c),RY(Math.atan2(b.dx,b.dz)),RX(-Math.asin(clamp(b.dy,-1,1))),S(1,1,c/.7)),tPlain,{glow:5})}
