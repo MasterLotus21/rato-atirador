@@ -755,6 +755,9 @@ function acharAlvo(cx=mira.x,cy=mira.y){const {eye,at,fov,asp,roll}=view,f=norm(
  return q}
 /* ponto da tela para onde a arma aponta */
 const miraTela=()=>P.ponto&&!armaAtual().luneta&&time-P.pontoT<.2?P.ponto:[.5,.5];
+/* sem mirar, cada tiro sai num ponto sorteado em volta do centro da tela */
+const ESPALHA=.06;
+function tiroLivre(){const a=R()*TAU,r=Math.sqrt(R())*ESPALHA,t=2*Math.tan(view.fov/2);return [.5+Math.cos(a)*r/(t*view.asp),.5+Math.sin(a)*r/t]}
 /* mira livre: a bala vai para onde você aponta, sem puxar para o inimigo */
 function miraLivre(){const my=P.y+1.44-.38*(P.c||0),q=[P.x+Math.sin(yaw)*7,P.y+.3-(pitch-.26)*4,P.z+Math.cos(yaw)*7];
  if(q[1]>=.05)return q;const m=[P.x+Math.sin(yaw)*1.05,my,P.z+Math.cos(yaw)*1.05],k=(my-.05)/(my-q[1]);return m.map((v,i)=>v+(q[i]-v)*k)}
@@ -1074,7 +1077,7 @@ function update(dt){
   if(!T0&&!on('aim')&&!fpOn())[dx,dy,dz]=norm(sub(miraLivre(),[mx,my,mz]));
   if(on('aim')||fpOn()){const vp=pitch-.2;dx=fx*Math.cos(vp);dz=fz*Math.cos(vp);dy=(.28-Math.sin(vp)*7)/6}
   if(T0){const perto=Math.hypot(T0[0]-P.x,T0[2]-P.z)<1.6;[dx,dy,dz]=norm(sub(T0,perto?[P.x+P.lx,my,P.z+P.lz]:[mx,my,mz]))}
-  let visto=null;if(!T0&&(fpOn()||on('aim'))&&view){visto=acharAlvo(...miraTela());[dx,dy,dz]=norm(sub(visto,view.eye))}
+  let visto=null;if(!T0&&(fpOn()||on('aim'))&&view){visto=acharAlvo(...(on('aim')?miraTela():tiroLivre()));[dx,dy,dz]=norm(sub(visto,view.eye))}
   const bate=q=>q[1]<0||solids.find(so=>q[1]<so[3].h&&surf(so,q[0],q[2]).d<0),gato=q=>noRival(...q)||roaches.some(r=>Math.hypot(q[0]-r.x,q[2]-r.z)<.32*r.s&&q[1]<GATO_H*r.s);
   let ini=[mx,my,mz],alvo=ini,preso=null;if(!visto)for(let t=0;t<80;t+=.2){alvo=[mx+dx*t,my+dy*t,mz+dz*t];if(bate(alvo)||gato(alvo))break}
   if(P.boca&&time-P.bocaT<.2)ini=P.boca;
@@ -1272,7 +1275,7 @@ function frame(now){
   else draw(bit,M(T(b.x,b.y,b.z),RY(b.l*9),RX(b.l*13)),tPlain,{tint:b.c,glow:b.c[0]>.9?3:0})}
  for(const d of dust)draw(mote,T(P.x+d[0]+Math.sin(time*.3+d[3])*.5,(d[1]+time*.06)%5,P.z+d[2]+Math.cos(time*.25+d[3])*.5),tPlain,{glow:1.5});
  $('hp').style.width=P.hp+'%';$('info').textContent=!wave?'':duelo?textoDuelo():P.rest>0?`Descanse! Próxima onda em ${Math.ceil(P.rest)}s`:`${P.load>0?'Recarregando':'Balas '+(P.ammo??30)+'/'+armaAtual().mag+' ('+armaAtual().nome+')'} · Onda ${wave} · ${score} pts · ${bots?roaches.length+' gatos':'sem bots'}`;
- $('vig').style.boxShadow=P.hurt>.4?'inset 0 0 90px #c0180088':'none';$('cross').style.display=wave&&!(time-P.pontoT<.1)&&!((cam?.adsm||0)>.8&&!(P.nw>.3))?'':'none';$('cross').style.transform=P.cool>.05?'scale(1.25)':'';
+ $('vig').style.boxShadow=P.hurt>.4?'inset 0 0 90px #c0180088':'none';$('cross').style.display=wave&&!(time-P.pontoT<.1&&on('aim'))&&!((cam?.adsm||0)>.8&&!(P.nw>.3))?'':'none';$('cross').style.transform=P.cool>.05?'scale(1.25)':'';
  const lu=!menu&&armaAtual().luneta&&(cam?.adsm||0)>.8;$('luneta').style.display=lu?'block':'none';if(!menu&&aa>.15&&!lu)viewModel(eye,at,asp);
  ampliar(W,H);
  requestAnimationFrame(frame)}
