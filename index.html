@@ -353,7 +353,7 @@ const jawM=new Geo().ell([0,0,0],[.07,.028,.085],[.62,.5,.42]).build();
 let X={angry:0,open:0,shut:0},TINTA=null;
 function drawFace(head){const lid=Math.max(X.shut,X.angry*.35,(time%3.7)<.12?1:0);
  [-1,1].forEach((s,i)=>{if(lid>.05)draw(eyelids[i],M(head,T(0,.055*(1-lid),0)),tPlain,{spec:.05});
-  draw(browM[i],M(head,T(s*.2,.925-.022*X.angry+.015*X.shut,.875),RY(s*.55),RZ(s*(X.angry*.5-X.shut*.35))),tPlain,{spec:.1})});
+ });
  const o=X.open;if(o>.05){draw(mouthM,M(head,T(0,.55-.02*o,1.08),S(1,o,1)),tPlain,{spec:.5,gloss:40});draw(teethM,M(head,T(0,.565,1.155)),tPlain,{spec:.8,gloss:50});draw(jawM,M(head,T(0,.535-.085*o,1.07),RX(.35*o)),tPlain,{spec:.1})}}
 function mood(dt){P.sp=(P.sp||0)+((P.run&&!(P.hold>0)?1:0)-(P.sp||0))*Math.min(1,dt*10);P.sl=(P.sl||0)+((P.slide>0?1:0)-(P.sl||0))*Math.min(1,dt*14);
  const fire=P.hold>.4&&P.cool>0,hurt=P.hurt>.25,k=1-Math.exp(-dt*18);
@@ -422,6 +422,14 @@ function arm(sh,el,h,side){const fur=new Geo(),skin=new Geo(),c=[.5,.43,.36],mid
  for(let k=0;k<4;k++){const z=h[2]-.045+k*.03;skin.tube([[h[0]+side*.045,h[1]+.01,z],[h[0]+side*.02,h[1]-.06,z],[h[0]-side*.045,h[1]-.045,z]],t=>.015*(1-t*.4),PINK,6)}
  return {fur:fur.build(),skin:skin.build(),sh,h}}
 const armR=arm([.26,1.32,.02],[.34,1.05,.04],[.01,1.04,.27],1),armL=arm([-.26,1.32,.04],[-.27,1.08,.38],[-.02,1.14,.7],-1);
+/* braços do rato: pelo contínuo do ombro ao punho; arma longa apoiada no ombro */
+function bracoRato(sh,el,h,side){const fur=new Geo(),skin=new Geo(),c=[.5,.43,.36],w=h.map((v,i)=>v+(el[i]-v)*.18);
+ for(const [a,b,r0,r1] of [[sh,el,.105,.065],[el,w,.065,.038]])for(let k=0;k<=18;k++){const u=k/18,r=r0+(r1-r0)*u;fur.ell(a.map((v,i)=>v+(b[i]-v)*u),[r,r,r],c,.018)}
+ skin.tube([w,h],.032,PINK,10).ell(h,[.045,.045,.055],PINK);
+ for(let k=0;k<4;k++){const z=h[2]-.042+k*.028;skin.tube([[h[0]+side*.042,h[1]+.012,z],[h[0]+side*.03,h[1]-.052,z],[h[0]-side*.04,h[1]-.042,z]],t=>.017*(1-t*.3),PINK,6)}
+ return {fur:fur.build(),skin:skin.build(),sh,h}}
+const POSE=[[[0,.08,.12],[.3,1.1,.18],[-.24,1.12,.22],[-.035,1.02,.27]],[[.12,.09,.13],[.44,1.12,.1],[-.13,1.09,.48],[-.02,1.14,.68]]].map(([O,eR,eL,hL])=>{const m=p=>p.map((v,i)=>v+O[i]);
+ return {O,R:bracoRato([.24,1.32,.04],eR,m([.015,1.04,.265]),1),L:bracoRato([-.22,1.32,.06],eL,m(hL),-1)}});
 /* primeira pessoa: só antebraços e mãos; a manga sai por baixo da tela (x positivo = esquerda da tela) */
 const PELE=[.66,.40,.37],PONTA=[.76,.53,.48],GARRA=[.55,.46,.36],PELOS=[[.2,.155,.12],[.3,.235,.18],[.4,.32,.25],[.13,.1,.08]];
 /* curva macia por dentro dos pontos, para dedos sem quinas nem bolinhas */
@@ -1406,7 +1414,7 @@ function desenharRato(outro){
  if(!fp){draw(body,M(up,T(0,1,0),S(breathe*.9,1,breathe*.92),T(0,-1,0)),tPlain,F);draw(faceM,M(up,T(0,1.03,-.72)),tPlain,{spec:.9,gloss:90});
  drawLegs(root,c,F);drawFace(M(up,T(0,1.03,-.72)));
  draw(tail,I(),tSkin,{spec:.3,gloss:20,bump:.02})} const t=P.load||0,k=J.kick[0],R3=P.arm==3&&t?r12(t):null,tilt=R3?R3.tilt*.5:ease(0,.2,t)*(1-ease(1.4,RELOAD,t)),
-  G0=M(arms,T(0,0,-k*.45),T(0,1.17,.25),RX(-k*.5-tilt*.2+J.bob[0]*.4),RZ(tilt*.55+J.roll[0]*.5),T(0,-1.17,-.25)),
+  PO=POSE[P.arm?1:0],G0=M(arms,T(...PO.O),T(0,0,-k*.45),T(0,1.17,.25),RX(-k*.5-tilt*.2+J.bob[0]*.4),RZ(tilt*.55+J.roll[0]*.5),T(0,-1.17,-.25)),
   G=G0,GG=G,
   th=R3?R3.w*(.35+.55*R3.h):t?ease(.1,.45,t)*.95-ease(.75,1.15,t)*.72-ease(1.3,1.55,t)*.23:0;
  if(!fp&&P.climb)[1,-1].forEach((lado,i)=>{const {vai,puxa,sai}=fases(P.climb.t,i),
@@ -1414,9 +1422,9 @@ function desenharRato(outro){
  if(!fp&&!P.climb){
  const W3=armaAtual();if(pr===main){P.boca=[0,1,2].map(i=>GG[4+i]*1.19+GG[8+i]*W3.tip+GG[12+i]);P.bocaT=time}const tp=W3.tp||[gunMetal,gunWood];draw(tp[0],GG,W3.tex||tPlain,{spec:W3.tex?.35:.8,gloss:40,tint:undefined});draw(tp[1],GG,tPlain,{spec:.25,gloss:20});if(!W3.luneta&&!W3.ferro)draw(redDot,GG,tPlain,{glow:9});
  if((P.arm==1||P.arm==2)&&(!t||t<.25))draw(magM,M(GG,T(0,1.08,.49)),tPlain,{spec:.9,gloss:45});
- const A2=[[armR,GG],[armL,t?M(arms,T(...armL.sh),RX(th),T(...armL.sh.map(v=>-v))):GG]];
+ const AB=M(GG,T(...PO.O.map(v=>-v))),aL=PO.L,A2=[[PO.R,AB],[aL,t?M(arms,T(...aL.sh),RX(th),T(...aL.sh.map(v=>-v))):AB]];
  for(const [a,m] of A2){draw(a.fur,m,tPlain,F);draw(a.skin,m,tPlain,{spec:.25,gloss:20})}
- if(P.arm!=3&&t>.7&&t<1.3){const d=armL.h.map((v,i)=>v-armL.sh[i]),co=Math.cos(th),si=Math.sin(th),u=ease(1.05,1.3,t),h=[armL.sh[0]+d[0],armL.sh[1]+d[1]*co-d[2]*si,armL.sh[2]+d[1]*si+d[2]*co],to=[0,1.08,.49];
+ if(P.arm!=3&&t>.7&&t<1.3){const d=aL.h.map((v,i)=>v-aL.sh[i]),co=Math.cos(th),si=Math.sin(th),u=ease(1.05,1.3,t),h=[aL.sh[0]+d[0],aL.sh[1]+d[1]*co-d[2]*si,aL.sh[2]+d[1]*si+d[2]*co],to=[0,1.08,.49].map((v,i)=>v+PO.O[i]);
   draw(magM,M(arms,T(...h.map((v,i)=>v+(to[i]-v)*u))),tPlain,{spec:.9,gloss:45})}
  if(P.fogo>0&&play)draw(flashM,M(GG,T(0,1.19,W3.tip),RZ(time*40)),tPlain,{glow:4,tint:[1,.65,.35]});
  }
