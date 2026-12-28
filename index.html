@@ -730,7 +730,7 @@ let mapa;
 function usarMapa(n){mapa=mapas[n]?n:'teste';const m=mapas[mapa];A=m.A||16*m.k;BX=m.BX||A;LAMP.splice(0,3,...(m.navio?[0,-500,0]:[-2,5.2,-3]));scene.length=0;scene.push(...(m.navio?[]:chao),...m.pecas);solids.length=0;solids.push(...m.solidos);caixas.length=0;caixas.push(...m.caixas);
  for(const b of document.querySelectorAll('[data-mapa]'))b.classList.toggle('sel',b.dataset.mapa==mapa);try{localStorage.setItem('rato-mapa',mapa)}catch{}}
 usarMapa((()=>{try{return localStorage.getItem('rato-mapa')}catch{return 0}})());
-let manchas=[],marcas=[],fumos=[],corpos=[],tiros=[],bots=true,P,roaches,bullets,bits,pickups,wave,score,play=false,yaw=Math.PI,pitch=.26,flashI=0,time=0,shake=0,heading=Math.PI,cam=null;
+let VPm,velF=0,velE=0,velT=0,manchas=[],marcas=[],fumos=[],corpos=[],tiros=[],bots=true,P,roaches,bullets,bits,pickups,wave,score,play=false,yaw=Math.PI,pitch=.26,flashI=0,time=0,shake=0,heading=Math.PI,cam=null;
 let armaSel=2,FOVM=1.2;
 function reset(){manchas=[];marcas=[];fumos=[];tiros=[];corpos=[];restaurarCaixas();P={arm:armaSel,mun:ARMAS.map(a=>a.mag),x:0,y:0,z:4,vy:0,hp:100,ammo:ARMAS[armaSel].mag,load:0,walk:0,speed:0,cool:0,hurt:0};roaches=[];bullets=[];bits=[];props=[];pickups=[{x:-3,z:-2},{x:8,z:2}];wave=0;score=0;yaw=heading=Math.PI;cam=null;const m=mapas[mapa];[P.x,P.z]=m.inicio;pickups=m.queijos.map(([x,z])=>({x,z}))}
 reset();
@@ -792,7 +792,9 @@ function pisar(pe){const j=.85+Math.random()*.3,m=(P.run?1.35:1)*(P.c>.5?.45:1),
  if(aco)for(const [f,v] of [[410,.018],[1130,.008]])sound(f*j,.13,v*m,'sine');else sound(175*j,.09,.04*m,'triangle')}
 function vento(){ruidoFiltrado('bandpass',350,.65,.5,.8,2400,.12);ruidoFiltrado('lowpass',2500,.55,.22,1,300)}
 const telaVel=document.createElement('canvas');telaVel.width=640;telaVel.height=360;telaVel.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none';$('vig').after(telaVel);
-function riscosVel(){const f=play?P.sl||0:0;telaVel.style.display=f>.03?'block':'none';if(f<=.03)return;const g=telaVel.getContext('2d'),W=640,H=360;g.clearRect(0,0,W,H);
+function riscosVel(){const t=performance.now(),dt=Math.min(.05,(t-velT)/1000);velT=t;
+ const est=!play?0:P.slide>0?2:P.run&&!(P.hold>0)&&Math.hypot(P.vx||0,P.vz||0)>2?1:0;if(est!==velE){velF*=.15;velE=est}
+ velF+=([0,.65,1][est]-velF)*Math.min(1,dt*6);const f=play?velF:0;telaVel.style.display=f>.03?'block':'none';if(f<=.03)return;const g=telaVel.getContext('2d'),W=640,H=360;g.clearRect(0,0,W,H);
  const e=g.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,W*.6);e.addColorStop(0,'rgba(200,225,255,0)');e.addColorStop(1,`rgba(15,25,40,${.45*f})`);g.fillStyle=e;g.fillRect(0,0,W,H);
  for(let i=0;i<46;i++){const a=Math.random()*TAU,r=.62+Math.random()*.3,l=.1+Math.random()*.22,c=Math.cos(a)*W*.62,s=Math.sin(a)*H*.66;g.strokeStyle=`rgba(255,255,255,${f*(.12+Math.random()*.3)})`;g.lineWidth=.6+Math.random()*1.6;g.beginPath();g.moveTo(W/2+c*r,H/2+s*r);g.lineTo(W/2+c*(r+l),H/2+s*(r+l));g.stroke()}}
 /* ---------- orientação ---------- */
@@ -1137,15 +1139,41 @@ function marcar(h,x,y,z,d,tam){let n=h.n;if(dot(n,d)>0)n=n.map(v=>-v);
 
 const SANGUE=[.42,.006,.012],respingos=[0,1,2].map(k=>{const g=new Geo().ell([0,0,0],[1,1,.004],[.3,.004,.008],0,30,10);
  for(let i=0;i<g.v.length;i+=STR){const a=Math.atan2(g.v[i+1],g.v[i]),f=.88+.09*Math.sin(a*2+k*2)+.07*Math.sin(a*3+k*5)+.04*Math.sin(a*7+k);g.v[i]*=f;g.v[i+1]*=f}return g.build()});
-function mancha(x,y,z,n,tam,cresce){const u=norm(cross(n,Math.abs(n[1])>.9?[1,0,0]:[0,1,0])),v=cross(n,u),a=R()*TAU,c=Math.cos(a),s=Math.sin(a),alt=.008+R()*.006;
- manchas.push({U:u.map((q,i)=>q*c+v[i]*s),V:u.map((q,i)=>v[i]*c-q*s),n,p:[x+n[0]*alt,y+n[1]*alt,z+n[2]*alt],tam,r:cresce?tam*.15:tam,m:respingos[R()*3|0],l:40});if(manchas.length>220)manchas.shift()}
-function sangrar(x,y,z,dx,dz,n,v){for(let i=0;i<n;i++){const k=R();bits.push({x,y,z,vx:dx*v*(.2+k)+(R()-.5)*2.6,vy:R()*3-.4,vz:dz*v*(.2+k)+(R()-.5)*2.6,l:1.6,c:SANGUE,t:'sangue',s:[.18+R()*.3,.18+R()*.3,.3+R()*.5]})}
- for(let i=0;i<3;i++)fumos.push({x,y,z,vx:dx*v*.35+(R()-.5),vy:R()*.4,vz:dz*v*.35+(R()-.5),idade:0,vida:.28+R()*.25,tam:.55+R()*.4,semente:R()*40,giro:R()*TAU,a:.85,cor:[.5,.01,.02]});
+const progSangue=prog(`uniform mat4 VP;uniform vec3 P,U,V;out vec2 p;
+void main(){p=(vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.)*1.7;gl_Position=VP*vec4(P+U*p.x+V*p.y,1);}`,
+`in vec2 p;uniform float semente,tipo,alfa,seco;out vec4 F;
+float h(vec2 v){vec3 q=fract(v.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float r(vec2 v){vec2 i=floor(v),f=fract(v);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+float forma(vec2 q){float l=length(q),a=atan(q.y,q.x);vec2 c=vec2(cos(a),sin(a));
+ float borda=.72+(r(c*2.+semente)-.5)*.5+(r(q*6.+semente)-.5)*.22;
+ if(tipo<.5||tipo>1.5)borda+=pow(r(c*9.+semente),5.)*.8;
+ float d=borda-l;
+ if(tipo!=1.){vec2 g=q*5.5+semente,i=floor(g);vec2 o=vec2(h(i),h(i+7.))*.5+.25;float gota=(.08+.22*h(i+3.))*step(.62,h(i+11.))*step(.6,l)*step(l,1.55);d=max(d,(gota-length(fract(g)-o))*.25);}
+ if(tipo>1.5&&q.y<0.){float x=q.x*7.+semente,i=floor(x),c2=.2+.6*h(vec2(i,1.)),len=step(.55,h(vec2(i,2.)))*(.5+h(vec2(i,3.)))*step(abs(q.x),.6);
+  float w=.13+.08*smoothstep(.2,0.,abs(-q.y-len));d=max(d,min((w-abs(fract(x)-c2))*.14,len+.05+q.y));}
+ return d;}
+void main(){float d=forma(p);float a=smoothstep(0.,.035,d);if(a<=0.)discard;
+ float grosso=smoothstep(0.,.3,d),n=r(p*4.+semente);
+ vec3 cor=mix(vec3(.36,.012,.008),vec3(.13,0.,.003),grosso*(.6+.4*n));
+ cor=mix(cor,vec3(.09,.012,.008),seco);
+ vec2 g=vec2(forma(p+vec2(.03,0))-d,forma(p+vec2(0,.03))-d)/.03;
+ float borda=1.-smoothstep(0.,.14,d);
+ vec3 nm=normalize(vec3(-g*borda*.8+(vec2(r(p*3.),r(p*3.+9.))-.5)*.25,1.));
+ float brilho=pow(max(dot(nm,normalize(vec3(.35,.45,.82))),0.),60.)*(1.-seco*.8);
+ F=vec4(cor+brilho*.55,a*alfa*mix(.82,.97,grosso));}`);
+function mancha(x,y,z,n,tam,cresce){const chao=Math.abs(n[1])>.7,u=norm(cross(n,chao?[1,0,0]:[0,-1,0])),v=cross(n,u),a=chao?R()*TAU:0,c=Math.cos(a),s=Math.sin(a),alt=.008+R()*.006;
+ const U=u.map((q,i)=>q*c+v[i]*s);let V=v.map((q,i)=>q*c-u[i]*s);if(!chao&&V[1]<0)V=V.map(q=>-q);
+ manchas.push({U,V,p:[x+n[0]*alt,y+n[1]*alt,z+n[2]*alt],tam,r:cresce?tam*.15:tam,tipo:cresce?1:chao?0:2,s:R()*40,l:40});if(manchas.length>220)manchas.shift()}
+function sangrar(x,y,z,dx,dz,n,v){for(let i=0;i<n;i++){const k=R();bits.push({x,y,z,vx:dx*v*(.2+k)+(R()-.5)*2.6,vy:R()*3-.4,vz:dz*v*(.2+k)+(R()-.5)*2.6,l:1.6,c:SANGUE,t:'sangue',s:[.07+R()*.1,.07+R()*.1,.1+R()*.18]})}
+ for(let i=0;i<3;i++)fumos.push({x,y,z,vx:dx*v*.35+(R()-.5),vy:R()*.4,vz:dz*v*.35+(R()-.5),idade:0,vida:.28+R()*.25,tam:.55+R()*.4,semente:R()*40,giro:R()*TAU,a:.6,cor:[.4,.005,.01]});
  if(fumos.length>160)fumos.splice(0,fumos.length-160);if(bits.length>500)bits.splice(0,bits.length-500)}
-function respingarParede(x,y,z,d,tam){const h=raioCena([x,y,z],d,3);if(!h)return;let n=h.n;if(dot(n,d)>0)n=n.map(v=>-v);mancha(x+d[0]*h.t,y+d[1]*h.t,z+d[2]*h.t,n,tam,false)}
+function respingarParede(x,y,z,d,tam){const h=raioCena([x,y,z],d,3);if(!h)return;let n=h.n;if(dot(n,d)>0)n=n.map(v=>-v);const P0=d.map((v,i)=>[x,y,z][i]+v*h.t),a=norm(cross(n,Math.abs(n[1])>.9?[1,0,0]:[0,1,0])),b=cross(n,a);for(const e of [a,b])for(const k of [-1.2,1.2]){const g=raioCena(P0.map((v,i)=>v+e[i]*k*tam+n[i]*.15),n.map(v=>-v),.3);if(!g||Math.abs(g.t-.15)>.04)return}mancha(x+d[0]*h.t,y+d[1]*h.t,z+d[2]*h.t,n,tam,false)}
 function cairSangue(){for(const b of bits)if(b.t=='sangue'&&b.l>0){const g=ground(b.x,b.z,b.y+.3);if(b.y<=g+.05){mancha(b.x,g,b.z,[0,1,0],.04+R()*.11,false);b.l=0}}}
-function desenharManchas(dt){for(const q of manchas){q.l-=dt;q.r+=(q.tam-q.r)*Math.min(1,dt*1.3);const e=q.r*Math.min(1,q.l/3);
-  draw(q.m,new Float32Array([...q.U.map(v=>v*e),0,...q.V.map(v=>v*e),0,...q.n,0,...q.p,1]),tPlain,{spec:.9,gloss:70})}
+function desenharManchas(dt){const P2=progSangue,culling=gl.isEnabled(gl.CULL_FACE);gl.useProgram(P2.p);gl.bindVertexArray(null);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);gl.disable(gl.CULL_FACE);
+ gl.uniformMatrix4fv(P2.u('VP'),false,VPm);
+ for(const q of manchas){q.l-=dt;q.r+=(q.tam-q.r)*Math.min(1,dt*1.3);gl.uniform3fv(P2.u('P'),q.p);gl.uniform3fv(P2.u('U'),q.U.map(v=>v*q.r));gl.uniform3fv(P2.u('V'),q.V.map(v=>v*q.r));
+  gl.uniform1f(P2.u('semente'),q.s);gl.uniform1f(P2.u('tipo'),q.tipo);gl.uniform1f(P2.u('alfa'),Math.max(0,Math.min(1,q.l/3)));gl.uniform1f(P2.u('seco'),Math.max(0,Math.min(1,(34-q.l)/25)));gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
+ gl.depthMask(true);gl.disable(gl.BLEND);gl.useProgram(pr.p);if(culling)gl.enable(gl.CULL_FACE);
  manchas=manchas.filter(q=>q.l>0)}
 /* impacto em superfície: marca, clarão, faíscas riscando o ar e um pouco de fumaça */
 function impacto(b,n=8){const dentro=(x,y,z)=>y<0||Math.abs(x)>BX||Math.abs(z)>A||solids.some(so=>y<so[3].h&&surf(so,x,z).d<0);
@@ -1419,7 +1447,7 @@ function frame(now){
  pr=depth;gl.useProgram(pr.p);gl.uniformMatrix4fv(pr.u('VP'),false,LM);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,2);world();gl.disable(gl.POLYGON_OFFSET_FILL);
  alvoCena(W,H);gl.clearColor(...(mapas[mapa].navio?[.64,.77,.84,1]:[.03,.022,.02,1]));gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  pr=main;gl.useProgram(pr.p);const asp=W/H,aa=cam?.ads||0,fov=(menu?(asp<1?1.35:1.05):(asp<1?1.35*conf.fov/105:2*Math.atan(Math.tan(conf.fov*Math.PI/360)/asp))+.13*(P.sp||0)+.16*(P.sl||0))*(1-armaAtual().zoom*(cam?.adsm||0)*aa);if(cam)cam.adsm=(cam.adsm||0)+((on('aim')?1:0)-(cam.adsm||0))*Math.min(1,dt*14);
- gl.uniformMatrix4fv(pr.u('VP'),false,mul(persp(fov,asp,.1,400),mul(RZ(roll+(mapas[mapa].navio?Math.sin(time*.7)*.018:0)),look(eye,at))));view=menu?null:{eye,at,fov,asp,roll:roll+(mapas[mapa].navio?Math.sin(time*.7)*.018:0)};gl.uniformMatrix4fv(pr.u('LM'),false,LM);gl.uniform1i(pr.u('T'),0);gl.uniform1i(pr.u('SM'),1);eyeAtual=eye;gl.uniform3fv(pr.u('eye'),eye);gl.uniform3fv(pr.u('lamp'),LAMP);gl.uniform4fv(pr.u('nev'),mapas[mapa].navio?[.5,.45,.45,.004]:[.018,.014,.016,.035]);gl.uniform1f(pr.u('furLen'),1);
+ gl.uniformMatrix4fv(pr.u('VP'),false,VPm=mul(persp(fov,asp,.1,400),mul(RZ(roll+(mapas[mapa].navio?Math.sin(time*.7)*.018:0)),look(eye,at))));view=menu?null:{eye,at,fov,asp,roll:roll+(mapas[mapa].navio?Math.sin(time*.7)*.018:0)};gl.uniformMatrix4fv(pr.u('LM'),false,LM);gl.uniform1i(pr.u('T'),0);gl.uniform1i(pr.u('SM'),1);eyeAtual=eye;gl.uniform3fv(pr.u('eye'),eye);gl.uniform3fv(pr.u('lamp'),LAMP);gl.uniform4fv(pr.u('nev'),mapas[mapa].navio?[.5,.45,.45,.004]:[.018,.014,.016,.035]);gl.uniform1f(pr.u('furLen'),1);
  gl.uniform3f(pr.u('flash'),P.x+Math.sin(heading)*.9,P.y+1.45,P.z+Math.cos(heading)*.9);gl.uniform1f(pr.u('flashI'),flashI);
  FOVM=fov;world();desenharManchas(play?frame.ms/1000:0);for(const f of marcas)draw(f.mesh,f.m,tPlain,{spec:.15,gloss:20});
  if(!menu){const q=[...miraLivre(),1].map((v,i)=>i<3?v+(at[i]-v)*aa:v),V=mul(persp(fov,asp,.1,400),mul(RZ(roll+(mapas[mapa].navio?Math.sin(time*.7)*.018:0)),look(eye,at))),h=i=>V[i]*q[0]+V[4+i]*q[1]+V[8+i]*q[2]+V[12+i];$('cross').style.top=(.5-h(1)/h(3)*.5)*100+'%';$('cross').style.left=(.5+h(0)/h(3)*.5)*100+'%';if(porCursor()&&!on('aim')){$('cross').style.left=mira.x*100+'%';$('cross').style.top=mira.y*100+'%'}}
