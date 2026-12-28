@@ -120,7 +120,7 @@ canvas{display:block;width:100%;height:100%}
 <button id="rein" aria-label="Reiniciar jogo">↻</button><button id="sair">☰ Menu</button><button id="bots">Bots: ligados</button><button id="gear" aria-label="Configurar controles">⚙</button><div id="cfg"></div>
 <div id="padmsg" style="display:none">🎮 Ligue o controle e aperte qualquer botão</div>
 <div id="menu"><div id="moldura" aria-hidden="true"></div><div class="studio">MasterLotus apresenta</div><h1 id="title">Rato Atirador</h1><p id="msg">Os gatos invadiram o porão, e estão armados. Só um rato armado pode dar um jeito nisso.</p>
-<div class="cen">Cenário</div><button data-mapa="teste">Cenário de teste</button><button data-mapa="deposito">Navio cargueiro</button><button id="go">Jogar</button><button id="onlineBt">Online 1x1</button><button id="armasBt">Armas</button><button id="vidBt">Vídeo</button><button id="opt">Controles</button><button id="credBtn">Créditos</button><button id="fecharBt">Fechar jogo</button><div class="by">Um jogo de Carlos Pereira Sales</div></div>
+<div class="cen">Cenário</div><button data-mapa="teste">Cenário de teste</button><button data-mapa="deposito">Navio cargueiro</button><button id="musBt">🔊 Minha música</button><input id="musArq" type="file" accept="audio/*" hidden><button id="go">Jogar</button><button id="onlineBt">Online 1x1</button><button id="armasBt">Armas</button><button id="vidBt">Vídeo</button><button id="opt">Controles</button><button id="credBtn">Créditos</button><button id="fecharBt">Fechar jogo</button><div class="by">Um jogo de Carlos Pereira Sales</div></div>
 <div id="cred"><h2>MASTERLOTUS</h2>
 <p><i>CRIAÇÃO E DIREÇÃO</i>Carlos Pereira Sales</p>
 <p><i>ASSISTENTE DE DESENVOLVIMENTO</i>Claude, IA da Anthropic</p>
@@ -611,6 +611,7 @@ function conteiner(x,z,L,cor,alto=0,giro=Math.PI/2){const W=2.8,H=3,c=TINTAS[cor
  add(g.build(),M(T(x,alto+H/2,z),RY(giro)),tPlain,{spec:.5,gloss:35});
  solids.push([x,z,(L+W)/4,{h:alto+H*1.01,w:L/2,d:W/2,a:giro}])}
 const NA=46,NB=15;
+const CAIXAS_SOM=[[-13.6,-44.5],[13.6,-44.5],[-13.6,58],[13.6,58]],giroSom=(x,z)=>Math.atan2(-x,6-z);
 {const bloco=(sx,sy,sz,c,x,y,z,o={spec:.2,gloss:25})=>add(new Geo().box(sx,sy,sz,c).build(),T(x,y,z),tPlain,o),
   casco=[.09,.1,.13],ferrugem=[.35,.07,.04],branco=[.8,.8,.76];
  /* convés, chapas e faixas */
@@ -663,6 +664,11 @@ const NA=46,NB=15;
   if((f+c)%3==0){conteiner(x,z,14,cor);conteiner(x,z,14,(cor+2)%5,3)}
   else if((f+c)%3==1){conteiner(x,z-3.5,7,cor);conteiner(x,z+3.5,7,(cor+1)%5);conteiner(x,z-3.5,7,(cor+3)%5,3)}
   else conteiner(x,z,14,cor)}));
+ /* caixas de som nos quatro cantos */
+ for(const [x,z] of CAIXAS_SOM){const g=new Geo(),preto=[.035,.035,.04],aro=[.5,.52,.55];
+  g.box(2,3.4,1.5,preto,1,[0,1.7,0]);g.box(2.1,.12,1.6,aro,1,[0,3.42,0]);g.box(2.1,.12,1.6,aro,1,[0,.06,0]);
+  for(const [y,r] of [[1.15,.72],[2.55,.45]])g.ell([0,y,.75],[r,r,.06],aro,0,20,10);
+  add(g.build(),M(T(x,0,z),RY(giroSom(x,z))),tPlain,{spec:.4,gloss:30});solids.push([x,z,1.25,{h:3.5,r:1.15}])}
  for(const [x,z] of [[-10.5,16],[4.4,-3],[10.5,34],[-4.4,-22],[0,-42],[-12,40]])crate(x,z,2.2,x*.1);
 }
 /* mar e céu: desenhados pelo shader */
@@ -692,6 +698,37 @@ function shot(){if(!ac)return;
   akOut=ac.createDynamicsCompressor();akOut.connect(ac.destination)}
  const src=ac.createBufferSource(),g=ac.createGain();src.buffer=akBuf;src.playbackRate.value=.95+R()*.1;g.gain.value=.16;src.connect(g).connect(akOut);src.start()}
 function sound(f,d,v,type='square'){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(40,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start();o.stop(t+d)}
+/* ---------- música das caixas de som: batida original ou o arquivo escolhido pelo jogador ---------- */
+const BPM=120,PASSO=60/BPM/4;
+let som=null,meuAudio=null,pulso=0;
+function ligarSom(){if(som||!ac)return;const bus=ac.createGain(),vol=ac.createGain(),pan=ac.createStereoPanner?ac.createStereoPanner():ac.createGain();
+ vol.gain.value=0;bus.connect(vol).connect(pan).connect(ac.destination);
+ const ruido=ac.createBuffer(1,ac.sampleRate*.3,ac.sampleRate),d=ruido.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ som={bus,vol,pan,ruido,passo:0,t:0}}
+function nota(f,t,d,v,tipo,fim){const o=ac.createOscillator(),g=ac.createGain();o.type=tipo;o.frequency.setValueAtTime(f,t);if(fim)o.frequency.exponentialRampToValueAtTime(fim,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(som.bus);o.start(t);o.stop(t+d)}
+function chiado(t,d,v,f){const s=ac.createBufferSource(),h=ac.createBiquadFilter(),g=ac.createGain();s.buffer=som.ruido;h.type='highpass';h.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(h).connect(g).connect(som.bus);s.start(t);s.stop(t+d)}
+function tocarPasso(n,t){const i=n%16,c=(n>>4)%4;
+ if(i%4==0)nota(140,t,.22,.9,'sine',45);
+ if(i%4==2)chiado(t,.09,.22,7000);
+ if(i==4||i==12)chiado(t,.16,.35,1500);
+ if([0,3,6,10,14].includes(i))nota([55,55,43.65,49][c],t,.17,.3,'sawtooth');
+ if(i==2||i==11)for(const f of [[220,261.6,329.6],[220,261.6,329.6],[174.6,220,261.6],[196,246.9,293.7]][c])nota(f,t,.2,.07,'square')}
+function musica(){const liga=play&&mapas[mapa].navio&&!!ac;
+ if(!som){if(!liga)return;ligarSom()}
+ if(meuAudio){if(!meuAudio.no){meuAudio.no=ac.createMediaElementSource(meuAudio.el);meuAudio.no.connect(som.bus)}
+  if(liga&&meuAudio.el.paused)meuAudio.el.play().catch(()=>{});if(!liga&&!meuAudio.el.paused)meuAudio.el.pause()}
+ if(!liga){som.vol.gain.setTargetAtTime(0,ac.currentTime,.03);som.t=0;pulso=0;return}
+ /* quanto mais perto de uma caixa, mais alto; o lado segue a câmera */
+ let perto=1e9,lado=0,soma=0;for(const [x,z] of CAIXAS_SOM){const dx=x-P.x,dz=z-P.z,r=Math.hypot(dx,dz)||1,w=1/(r*r+16);perto=Math.min(perto,r);lado+=w*(-dx*Math.cos(yaw)+dz*Math.sin(yaw))/r;soma+=w}
+ som.vol.gain.setTargetAtTime(.1+.4/(1+perto/12),ac.currentTime,.08);if(som.pan.pan)som.pan.pan.setTargetAtTime(clamp(lado/soma*.7,-1,1),ac.currentTime,.08);
+ if(!meuAudio){if(som.t<ac.currentTime)som.t=ac.currentTime+.05;while(som.t<ac.currentTime+.15){tocarPasso(som.passo++,som.t);som.t+=PASSO}}
+ pulso=Math.max(0,1-(ac.currentTime%(PASSO*4))*6)}
+const coneSom=new Geo().ell([0,0,0],[.55,.55,.16],[.09,.09,.1],0,20,10).build(),mioloSom=new Geo().ell([0,0,0],[.18,.18,.14],[.75,.55,.15],0,14,8).build();
+function desenharCones(){for(const [x,z] of CAIXAS_SOM){const m=M(T(x,0,z),RY(giroSom(x,z)));
+ for(const [y,e] of [[1.15,1],[2.55,.62]]){const k=e*(1+pulso*.1);draw(coneSom,M(m,T(0,y,.78+pulso*.08),S(k,k,e)),tPlain,{spec:.3,gloss:20});draw(mioloSom,M(m,T(0,y,.9+pulso*.12),S(k,k,e)),tPlain,{spec:.8,gloss:40})}}}
+$('musBt').onclick=e=>{e.currentTarget.blur();try{ac=ac||new AudioContext();ac.resume()}catch{}$('musArq').click()};
+$('musArq').onchange=e=>{const f=e.target.files[0];if(!f)return;if(meuAudio){meuAudio.el.pause();meuAudio.no?.disconnect();URL.revokeObjectURL(meuAudio.el.src)}
+ const el=new Audio(URL.createObjectURL(f));el.loop=true;meuAudio={el};$('musBt').textContent='🔊 Música carregada'};
 /* ---------- orientação ---------- */
 let rot=false;
 const pt=e=>rot?[e.clientY,innerWidth-e.clientX]:[e.clientX,e.clientY];
@@ -1278,7 +1315,7 @@ function frame(now){
  if(FIM)return;
  if(now<prox-1){requestAnimationFrame(frame);return}
  prox=Math.max(prox+1000/(play?LIM:30),now);
- const dt=Math.min(.05,(now-(frame.t||now))/1000);frame.t=now;time+=dt;pollPad(dt);$('wrap').style.cursor=play?'none':'';$('wrap').classList.toggle('jogando',play);$('wrap').classList.toggle('livre',!travado());$('travamsg').style.display=play&&!pc&&!$('wrap').classList.contains('toque')?'':'none';if(play){update(dt);physics(dt);stepProps(dt);mood(dt)}if(duelo)passoDuelo(dt);
+ const dt=Math.min(.05,(now-(frame.t||now))/1000);frame.t=now;time+=dt;pollPad(dt);musica();$('wrap').style.cursor=play?'none':'';$('wrap').classList.toggle('jogando',play);$('wrap').classList.toggle('livre',!travado());$('travamsg').style.display=play&&!pc&&!$('wrap').classList.contains('toque')?'':'none';if(play){update(dt);physics(dt);stepProps(dt);mood(dt)}if(duelo)passoDuelo(dt);
  for(const b of bits){b.vy-=9*dt;b.x+=b.vx*dt;b.y=Math.max(.03,b.y+b.vy*dt);b.z+=b.vz*dt;b.l-=dt}bits=bits.filter(b=>b.l>0);
  flashI*=Math.exp(-dt*25);if(play){moverLascas(dt);moverFumos(dt)}for(const c of caixas)c.pisca-=dt;shake*=Math.exp(-dt*9);
  frame.ms=(frame.ms||16)*.95+Math.min(100,dt*1000||16)*.05;frame.n=(frame.n||0)+1;
@@ -1305,6 +1342,7 @@ function frame(now){
  FOVM=fov;world();for(const f of marcas)draw(f.mesh,f.m,tPlain,{spec:.15,gloss:20});
  if(!menu){const q=[...miraLivre(),1].map((v,i)=>i<3?v+(at[i]-v)*aa:v),V=mul(persp(fov,asp,.1,400),mul(RZ(roll+(mapas[mapa].navio?Math.sin(time*.7)*.018:0)),look(eye,at))),h=i=>V[i]*q[0]+V[4+i]*q[1]+V[8+i]*q[2]+V[12+i];$('cross').style.top=(.5-h(1)/h(3)*.5)*100+'%';$('cross').style.left=(.5+h(0)/h(3)*.5)*100+'%';if(porCursor()&&!on('aim')){$('cross').style.left=mira.x*100+'%';$('cross').style.top=mira.y*100+'%'}}
  if(mapas[mapa].navio){if(pr===main)desenharMar(eyeAtual)}else draw(lampBulb,T(...LAMP),tPlain,{glow:12});draw(lampCord,T(...LAMP));
+ if(mapas[mapa].navio)desenharCones();
  for(const b of bullets){const c=Math.min(.7,(1-b.l)*9);if(c>.02)draw(bulletM,M(T(b.x-b.dx*c,b.y-b.dy*c,b.z-b.dz*c),RY(Math.atan2(b.dx,b.dz)),RX(-Math.asin(clamp(b.dy,-1,1))),S(1,1,c/.7)),tPlain,{glow:2.5,tint:[1,.7,.4]})}
  for(const b of bits){
   if(b.t=='faisca'){const v=Math.hypot(b.vx,b.vy,b.vz)||1,k=b.l/b.max;draw(risco,M(T(b.x,b.y,b.z),RY(Math.atan2(b.vx,b.vz)),RX(-Math.asin(clamp(b.vy/v,-1,1))),S(.4+k*.6,.4+k*.6,.05+v*.035)),tPlain,{tint:k>.6?[1,.62,.16]:k>.3?[1,.4,.04]:[.85,.16,.02],glow:2.5})}
