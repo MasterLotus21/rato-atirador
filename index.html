@@ -423,24 +423,35 @@ function arm(sh,el,h,side){const fur=new Geo(),skin=new Geo(),c=[.5,.43,.36],mid
  return {fur:fur.build(),skin:skin.build(),sh,h}}
 const armR=arm([.26,1.32,.02],[.34,1.05,.04],[.01,1.04,.27],1),armL=arm([-.26,1.32,.04],[-.27,1.08,.38],[-.02,1.14,.7],-1);
 /* primeira pessoa: só antebraços e mãos; a manga sai por baixo da tela (x positivo = esquerda da tela) */
-const PELE=[.8,.5,.47],PELE_C=[.9,.62,.57],PELO_B=[.34,.27,.21];
-/* mão de rato: palma, quatro dedos com juntas e unhas abraçando a arma, polegar e antebraço peludo */
+const PELE=[.66,.40,.37],PONTA=[.76,.53,.48],GARRA=[.55,.46,.36],PELOS=[[.2,.155,.12],[.3,.235,.18],[.4,.32,.25],[.13,.1,.08]];
+/* curva macia por dentro dos pontos, para dedos sem quinas nem bolinhas */
+function curva(p,n=5){const o=[];for(let i=0;i<p.length-1;i++){const a=p[i-1]||p[i],b=p[i],c=p[i+1],d=p[i+2]||c;
+  for(let k=0;k<n;k++){const t=k/n;o.push(b.map((v,j)=>.5*(2*v+(c[j]-a[j])*t+(2*a[j]-5*v+4*c[j]-d[j])*t*t+(3*v-a[j]-3*c[j]+d[j])*t*t*t)))}}
+ o.push(p[p.length-1]);return o}
+/* mão de rato: dedos finos com pele enrugada e garras, pelos espetados cobrindo o braço e o punho */
 function vmArm(el,h,side,punho){const g=new Geo(),pelo=new Geo(),P3=(x,y,z)=>[h[0]+side*x,h[1]+y,h[2]+z],
- para=norm(sub(el,h)),pulso=P3(.04,0,0).map((v,i)=>v+para[i]*.085),back=el.map((v,i)=>v+(v-h[i])*1.4),palma=P3(.044,-.008,punho?-.012:0);
- pelo.tube([back,back.map((v,i)=>(v+el[i])/2),el,el.map((v,i)=>(v+pulso[i])/2),pulso],t=>.068-.032*t,PELO_B,16);
- for(let i=11;i<pelo.v.length;i+=STR)pelo.v[i]=.018;
- g.tube([pulso,pulso.map((v,i)=>(v+palma[i])/2),palma],t=>.033+.002*t,PELE,14);
- g.ell(palma,punho?[.024,.052,.04]:[.025,.042,.058],PELE,0,18,14);
- for(let k=0;k<4;k++){const u=k*.027,m=1-Math.abs(k-1.5)*.06,
-   p=punho?[P3(.046,.03-u,-.01),P3(.04,.026-u,.032*m),P3(.012,.022-u,.05*m),P3(-.02,.02-u,.043*m),P3(-.034,.019-u,.02)]
-          :[P3(.05,.012,u-.04),P3(.044,-.042*m,u-.04),P3(.012,-.064*m,u-.04),P3(-.028,-.052*m,u-.04),P3(-.042,-.018,u-.04)];
-  g.tube(p,t=>.0128-.0048*t,PELE,10);for(const j of [1,2])g.ell(p[j],[.0128,.0128,.0128],PELE,0,10,8);
-  g.ell(p[4],[.0085,.0085,.0085],PELE_C,0,10,8);g.tube([p[4],p[4].map((v,i)=>v+(v-p[3][i])*.45)],t=>.0045*(1-t)+.0006,[.9,.84,.72],6)}
- const d=punho?[P3(.035,.036,-.025),P3(.008,.052,.002),P3(-.022,.046,.022)]:[P3(.044,.02,-.035),P3(.038,.038,.012),P3(.028,.042,.048)];
- g.tube(d,t=>.0165-.007*t,PELE,10);g.ell(d[1],[.0135,.0135,.0135],PELE,0,10,8);g.ell(d[2],[.0095,.0095,.0095],PELE_C,0,10,8);
+ para=norm(sub(el,h)),palma=P3(.042,-.008,punho?-.012:0),pulso=P3(.038,-.004,0).map((v,i)=>v+para[i]*.08),back=el.map((v,i)=>v+(v-h[i])*1.4);
+ const dedo=(p,r0,r1)=>{const c=curva(p);g.tube(c,t=>(r0+(r1-r0)*t)*(1+.2*Math.pow(Math.max(0,Math.cos(t*TAU*2.5)),6)+.05*Math.cos(t*TAU*14)),PELE,10);
+   const f=c[c.length-1],d=norm(sub(f,c[c.length-3]));g.ell(f,[r1*1.15,r1*1.15,r1*1.15],PONTA,0,10,8);
+   g.tube(curva([f,f.map((v,i)=>v+d[i]*.012),f.map((v,i)=>v+d[i]*.022+para[i]*.007)],4),t=>r1*.6*(1-t)+.0004,GARRA,7)};
+ for(let k=0;k<4;k++){const u=k*.024,m=1-Math.abs(k-1.5)*.08;
+  dedo(punho?[palma,P3(.044,.028-u,0),P3(.026,.024-u,.04*m),P3(0,.02-u,.052*m),P3(-.026,.018-u,.038*m),P3(-.034,.017-u,.016)]
+            :[palma,P3(.048,-.008,u*1.15-.042),P3(.038,-.047*m,u*1.2-.043),P3(.012,-.062*m,u*1.25-.044),P3(-.022,-.055*m,u*1.25-.044),P3(-.04,-.03,u*1.2-.043)],.0108,.0062)}
+ dedo(punho?[palma,P3(.032,.036,-.022),P3(.008,.05,.004),P3(-.016,.046,.022)]:[palma,P3(.046,.016,-.038),P3(.042,.034,-.008),P3(.032,.042,.028)],.0128,.0072);
+ g.tube(curva([pulso,pulso.map((v,i)=>(v+palma[i])/2),palma],4),t=>.021+.005*Math.sin(t*Math.PI),PELE,16);g.ell(palma,punho?[.019,.04,.03]:[.02,.028,.045],PELE,0,20,16);
+ const raio=u=>.064-.04*Math.pow(u,.8)+.008*Math.sin(Math.PI*u),eixo=curva([back,el,pulso],14);
+ pelo.tube(eixo,raio,PELOS[0],18);
+ let k=0;const ale=()=>{k+=1;const v=Math.sin(k*12.9898)*43758.5453;return v-Math.floor(v)};
+ for(let i=0;i<2200;i++){const u=ale()*1.04,j=Math.min(eixo.length-2,Math.floor(Math.min(u,.999)*(eixo.length-1))),d=norm(sub(eixo[j+1],eixo[j])),
+   e1=norm(cross(d,[0,1,0])),e2=cross(d,e1),a=ale()*TAU,n=e1.map((v,q)=>v*Math.cos(a)+e2[q]*Math.sin(a)),r=raio(Math.min(u,1)),
+   base=eixo[j].map((v,q)=>v+n[q]*r*.9),len=.014+ale()*.014,ponta=base.map((v,q)=>v+d[q]*len+n[q]*(.001+ale()*.006));
+  pelo.tube([base,ponta],t=>.0033*(1-t)+.0002,PELOS[(ale()*4)|0],4)}
+ /* manchas e dobras na pele */
+ for(let i=0;i<g.v.length;i+=STR)if(g.v[i+8]<.7||g.v[i+9]<.45){const x=g.v[i],y=g.v[i+1],z=g.v[i+2],m=1+.1*Math.sin(x*310+z*170)*Math.sin(y*270-z*230)+.07*Math.sin((x+y+z)*640);for(let c=8;c<11;c++)g.v[i+c]*=m}
+ for(let i=0;i<g.v.length;i+=STR)for(let c=0;c<3;c++){const o=h[c]+(c==0?side*.008:0);g.v[i+c]=o+(g.v[i+c]-h[c])*1.22}
  return {pele:g.build(),pelo:pelo.build()}}
 const HAND=[.015,1.13,.7],vmGatilho=vmArm([-.2,.82,0],[-.01,1.04,.27],-1,true),vmApoio=vmArm([.3,.84,.42],HAND,1);
-function maoVM(m,mat){draw(m.pele,mat,tPlain,{spec:.22,gloss:18});draw(m.pelo,mat,tPlain,{fur:18,spec:.05,gloss:10})}
+function maoVM(m,mat){draw(m.pele,mat,tPlain,{spec:.3,gloss:28});draw(m.pelo,mat,tPlain,{spec:.04,gloss:8})}
 /* patinhas da subida: palma, almofadas, 4 dedos curvados com unhas e antebraço peludo (dedos para +z) */
 function pata(lado){const g=new Geo(),claro=PINK.map(v=>Math.min(1,v*1.08));
  g.ell([0,0,0],[.062,.034,.06],PINK,0,18,12);g.ell([0,-.024,-.004],[.038,.016,.034],claro);
