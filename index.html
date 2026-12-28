@@ -175,7 +175,7 @@ canvas{display:block;width:100%;height:100%}
 <div id="splash"><svg viewBox="0 0 130 95" fill="none" stroke="#f0cf85" stroke-width="2.5" stroke-linejoin="round">
 <path d="M65 8C50 28 50 55 65 76C80 55 80 28 65 8Z"/><path d="M65 76C40 74 24 54 26 28C46 34 60 52 65 76ZM65 76C90 74 106 54 104 28C84 34 70 52 65 76Z"/><path d="M65 78C42 90 18 80 6 58C28 52 52 60 65 78ZM65 78C88 90 112 80 124 58C102 52 78 60 65 78Z"/></svg>
 <b>MasterLotus</b><span>APRESENTA</span><small>Toque para pular</small></div>
-<div id="luneta"></div><div id="video"><h2>Vídeo</h2><button id="fpsBt"></button><button id="upBt"></button><label>Campo de visão (FOV) <b id="fov2"></b><input type="range" id="fovR" min="70" max="120" step="5"></label><button id="vidSai">Voltar</button></div><div id="encerrado"><h2>Jogo encerrado</h2><p>Pode fechar esta aba.</p><button onclick="location.reload()">Abrir de novo</button></div><button id="armasHud">Armas (B)</button>
+<div id="luneta"></div><div id="video"><h2>Vídeo</h2><button id="fpsBt"></button><button id="upBt"></button><label>Campo de visão (FOV) <b id="fov2"></b><input type="range" id="fovR" min="20" max="160" step="1"></label><button id="vidSai">Voltar</button></div><div id="encerrado"><h2>Jogo encerrado</h2><p>Pode fechar esta aba.</p><button onclick="location.reload()">Abrir de novo</button></div><button id="armasHud">Armas (B)</button>
 <div id="arsenal"><h2>Escolha sua arma</h2><div id="lista"></div><button id="fechaArs">Voltar</button></div>
 <button id="rot">⟳ Girar tela</button>
 <div id="online"><h2>Rato contra rato</h2><p id="onMsg"></p>
@@ -536,12 +536,12 @@ function viewModel(eye,at,asp){const V=look(eye,at),W=new Float32Array([V[0],V[4
  /* mira de ferro: sobe e inclina a arma até alça e massa ficarem no centro */
  const fe=armaAtual().ferro?q:0;
  const G=M(W,T(px-w*.05-r*.04+ox*dz,py-w*.14-r*.05+oy*dz+(armaAtual().alca?(1.305-armaAtual().alca)*q:.0435*fe),pz+w*.1+oz*dz),RY(-ay),RX(ap+k*.25-tilt*.1+(armaAtual().alca?0:.035*fe)+(R3?R3.tilt*.24:0)-bomba*.05),RZ((R3?R3.tilt*.55:0)-tilt*.75-l*.25+w*.45+r*.25+or*dz),RY(Math.PI),T(0,-1.19,-.3));
- {const t2=armaAtual().tip,q2=[0,1,2].map(i=>G[4+i]*1.19+G[8+i]*t2+G[12+i]),c=[0,1,2].map(i=>V[i]*q2[0]+V[4+i]*q2[1]+V[8+i]*q2[2]+V[12+i]),k2=Math.tan(FOVM/2)/Math.tan(.51);
+ {const t2=armaAtual().tip,q2=[0,1,2].map(i=>G[4+i]*1.19+G[8+i]*t2+G[12+i]),c=[0,1,2].map(i=>V[i]*q2[0]+V[4+i]*q2[1]+V[8+i]*q2[2]+V[12+i]),k2=Math.tan(FOVM/2)/Math.tan(FOV_ARMA/2);
   P.boca=[0,1,2].map(i=>W[i]*c[0]*k2+W[4+i]*c[1]*k2+W[8+i]*c[2]+W[12+i]);P.bocaT=time}
- if(!P.climb&&!armaAtual().luneta){const [my2,mz2]=armaAtual().alca?[armaAtual().alca,armaAtual().ponto]:armaAtual().ferro?[1.231,1.17]:[1.31,.33],d=[0,1,2].map(i=>G[4+i]*my2+G[8+i]*mz2+G[12+i]),c=[0,1,2].map(i=>V[i]*d[0]+V[4+i]*d[1]+V[8+i]*d[2]+V[12+i]),t=Math.tan(.51)*-c[2];
+ if(!P.climb&&!armaAtual().luneta){const [my2,mz2]=armaAtual().alca?[armaAtual().alca,armaAtual().ponto]:armaAtual().ferro?[1.231,1.17]:[1.31,.33],d=[0,1,2].map(i=>G[4+i]*my2+G[8+i]*mz2+G[12+i]),c=[0,1,2].map(i=>V[i]*d[0]+V[4+i]*d[1]+V[8+i]*d[2]+V[12+i]),t=Math.tan(FOV_ARMA/2)*-c[2];
   P.ponto=[.5+c[0]/(t*asp)*.5,.5-c[1]/t*.5];P.pontoT=time}
  gl.clear(gl.DEPTH_BUFFER_BIT);
- gl.uniformMatrix4fv(pr.u('VP'),false,mul(persp(1.02,asp,.02,20),V));
+ gl.uniformMatrix4fv(pr.u('VP'),false,mul(persp(FOV_ARMA,asp,.02,20),V));
  gl.uniformMatrix4fv(pr.u('LM'),false,T(9,9,0));
  if(P.climb){[-1,1].forEach((lado,i)=>{const {vai,puxa,sai}=fases(P.climb.t,i),
    mao=[lado*(.34-.12*vai+.05*puxa),-.55+.45*vai-.27*puxa-.3*sai,-.5-.2*vai+.14*puxa],ombro=[lado*.52,-.68-.1*puxa-.25*sai,-.12];
@@ -927,7 +927,7 @@ function ponteiro(e){
  /* 1ª pessoa: o movimento do mouse gira a câmera direto */
  if(play&&fpOn()&&e.type=='pointermove'&&!presa){const mx=e.movementX||0,my=e.movementY||0;
   if(travado()||mx||my){dx=mx;dy=my}
-  if(Math.abs(dx)<300&&Math.abs(dy)<300)turn(dx,dy*(conf.inv?-1:1),.0028*conf.ms*(on('aim')?.6:1))}
+  if(Math.abs(dx)<300&&Math.abs(dy)<300)turn(dx,dy*(conf.inv?-1:1),(fpOn()?.003:.0028)*conf.ms*(on('aim')?.6:1),(fpOn()?.002:.00238)*conf.ms*(on('aim')?.6:1))}
  marca(e);
  keys.Mouse0=play&&b&1?1:0;keys.Mouse2=play&&b&2?1:0;
  if(play&&on('aim')&&mira.mirando&&Math.hypot(dx,dy)<300)turn(dx,dy*(conf.inv?-1:1),.0032*conf.ms);
@@ -963,8 +963,10 @@ const copy=o=>JSON.parse(JSON.stringify(o));let conf=copy(DEF);
 try{const d=JSON.parse(localStorage.getItem('rato-ctrl'));if(d){if(d.kb&&!d.kb.jump&&d.kb.climb=='Space')d.kb.climb='KeyF';if(d.pad&&!d.pad.jump&&d.pad.climb===0)d.pad.climb=3}if(d)conf={...conf,...d,kb:{...DEF.kb,...d.kb},pad:{...DEF.pad,...d.pad}}}catch{}
 conf.fp=true;
 if(!conf.v2){conf.fov=90;conf.v2=1}
+if(!conf.v3){conf.fov=90;conf.v3=1}
+const FOV_ARMA=70*Math.PI/180;
 const save=()=>{try{localStorage.setItem('rato-ctrl',JSON.stringify(conf))}catch{}};
-const ALT={up:'ArrowUp',down:'ArrowDown',fire:'KeyF',run:'ShiftRight'},pm={x:0,y:0};let pads=[],prev=[],listen=null,listenAt=0,tab='kb',resume=false;
+const ALT={fire:'KeyF',run:'ShiftRight'},pm={x:0,y:0};let pads=[],prev=[],listen=null,listenAt=0,tab='kb',resume=false;
 const alt=c=>c&&!Object.values(conf.kb).includes(c)&&keys[c];
 const on=a=>!!(keys[conf.kb[a]]||alt(ALT[a])||pads[conf.pad[a]]);
 function press(a){if(a=='pause'){openCfg();return}if(!play)return;if(a=='view'){conf.fp=!conf.fp;save()}if(a=='jump')pular();if(a=='climb')startClimb();if(a=='duck')pressDuck();if(a=='reload')reload()}
@@ -999,9 +1001,9 @@ addEventListener('keydown',e=>{if(listen){stop(e);if(e.code=='Escape'){listen=nu
  if(e.code=='Escape'){stop(e);if(play)openCfg();return}
  if(isOpen())return;
  if(e.code=='Space'||(play&&!e.metaKey))e.preventDefault();if(!e.repeat)down(e.code)},true);
-addEventListener('keyup',e=>keys[e.code]=0);
+addEventListener('keyup',e=>{keys[e.code]=0;if(e.code=='ArrowUp'||e.code=='ArrowDown')save()});
 addEventListener('mousedown',e=>{if(fantasma())return;if(listen&&listen.d=='kb'){if(e.button==0&&e.target.closest?.('#cfg label,#cfg button'))return;stop(e);listenAt=performance.now();assign('Mouse'+e.button)}else if(play&&!e.target.closest?.('button')){if(!travado()&&!$('wrap').classList.contains('toque'))travar();e.preventDefault();down('Mouse'+e.button)}},true);
-addEventListener('mousemove',e=>{if(presa||fantasma())return;mouseX=e.clientX/innerWidth;if(porCursor()||fpOn()){if(fpOn()&&(e.movementX||e.movementY))semToque();return}if(!play||Math.abs(e.movementX)>400||Math.abs(e.movementY)>400)return;if(e.movementX||e.movementY)semToque();turn(e.movementX,e.movementY*(conf.inv?-1:1),.0028*conf.ms*(on('aim')?.6:1))});
+addEventListener('mousemove',e=>{if(presa||fantasma())return;mouseX=e.clientX/innerWidth;if(porCursor()||fpOn()){if(fpOn()&&(e.movementX||e.movementY))semToque();return}if(!play||Math.abs(e.movementX)>400||Math.abs(e.movementY)>400)return;if(e.movementX||e.movementY)semToque();turn(e.movementX,e.movementY*(conf.inv?-1:1),(fpOn()?.003:.0028)*conf.ms*(on('aim')?.6:1),(fpOn()?.002:.00238)*conf.ms*(on('aim')?.6:1))});
 addEventListener('mouseup',e=>{keys['Mouse'+e.button]=0;if(e.button>2)e.preventDefault()});
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('wheel',e=>{const c=e.deltaY<0?'WheelUp':'WheelDown';if(listen&&listen.d=='kb'){stop(e);assign(c)}else if(play){down(c);setTimeout(()=>keys[c]=0,150)}},{passive:false});
@@ -1030,7 +1032,9 @@ function pollPad(dt){let g=null;try{const all=[...navigator.getGamepads()].filte
  else if((i==14||i==15)&&el?.type=='range'){i==15?el.stepUp():el.stepDown();el.oninput?.();conf[el.dataset.s]=+el.value;$('fovv').textContent=conf.fov;save()}
  else if(i==0&&n>=0){const a=el.dataset.a,t=el.dataset.t;el.click();if(!a)$('cfg').querySelector(t?`[data-t="${t}"]`:'button')?.focus()}}
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0;mouseFire=firing=false});
-const turn=(dx,dy,k)=>{yaw-=dx*k;pitch=clamp(pitch+dy*k*.85,fpOn()?-.6:-.08,1.1)};
+/* 1ª pessoa: olha até quase reto para cima/baixo (.2 é o deslocamento do pitch neste jogo) */
+const LIM_P=Math.PI/2-.01;
+const turn=(dx,dy,k,kv=k*.85)=>{yaw-=dx*k;pitch=clamp(pitch+dy*kv,fpOn()?.2-LIM_P:-.08,fpOn()?.2+LIM_P:1.1)};
 cv.addEventListener('pointerdown',e=>{if(pc||e.pointerType=='mouse')return;
  const [px,py]=pt(e);if(px<cv.clientWidth*.45&&moveId===null){moveId=e.pointerId;origin=[px,py];$('stick').style.left=origin[0]+'px';$('stick').style.top=origin[1]+'px'}else if(lookId===null){lookId=e.pointerId;last=[px,py]}});
 addEventListener('pointermove',e=>{if(pc||document.pointerLockElement||e.pointerType=='mouse')return;
@@ -1066,7 +1070,7 @@ const noApp=!!window.Apk||/; wv\)/.test(navigator.userAgent);let presa=false;
 const travado=()=>!!document.pointerLockElement||presa;
 const soltar=()=>{document.exitPointerLock?.();window.Apk?.prender(false)};
 window.apkMouse={
- mover(dx,dy){semToque();if(play)turn(dx,dy*(conf.inv?-1:1),.0028*conf.ms*(on('aim')?.6:1))},
+ mover(dx,dy){semToque();if(play)turn(dx,dy*(conf.inv?-1:1),(fpOn()?.003:.0028)*conf.ms*(on('aim')?.6:1),(fpOn()?.002:.00238)*conf.ms*(on('aim')?.6:1))},
  botao(b,v){if(v){semToque();if(play)down('Mouse'+b)}else keys['Mouse'+b]=0},
  roda(d){const c=d<0?'WheelUp':'WheelDown';if(play){down(c);setTimeout(()=>keys[c]=0,150)}},
  preso(v){presa=v;if(!v){for(let b=0;b<3;b++)keys['Mouse'+b]=0;if(play)openCfg()}}};
@@ -1108,7 +1112,7 @@ $('sair').onclick=e=>{e.currentTarget.blur();confirmar(e.currentTarget,voltarMen
 /* ---------- abertura e créditos ---------- */
 const skip=()=>{const e=$('splash');e.style.opacity=0;e.style.pointerEvents='none';setTimeout(()=>e.style.display='none',800)};
 $('splash').onclick=skip;
-function abrirVideo(){$('fovR').value=conf.fov;$('fov2').textContent=conf.fov;$('video').style.display='flex'}
+function abrirVideo(){$('fovR').value=conf.fov;$('fov2').textContent=Math.round(conf.fov);$('video').style.display='flex'}
 $('vidBt').onclick=e=>{e.currentTarget.blur();abrirVideo()};$('vidSai').onclick=()=>$('video').style.display='none';
 $('fovR').oninput=e=>{conf.fov=+e.target.value;$('fov2').textContent=conf.fov;save()};
 /* upscaling: desenha a 67% e amplia com realce de nitidez (estilo FSR 1, não é DLSS) */
@@ -1315,6 +1319,7 @@ function update(dt){
  if(porCursor())mouseJogo(dt);else{mira.alvo=null;mira.mirando=false;
   if(fpOn()&&!travado()&&!padUso&&mira.dentro&&mira.px!==null){const b=v=>v<.015?-1:v>.985?1:0;yaw-=b(mira.x)*2.2*conf.ms*dt}}
  const fx=Math.sin(yaw),fz=Math.cos(yaw),T0=mira.alvo,ya=T0?Math.atan2(T0[0]-P.x,T0[2]-P.z):yaw;
+ const zf=(keys.ArrowDown||0)-(keys.ArrowUp||0);if(zf&&fpOn())conf.fov=clamp(conf.fov+zf*60*dt,20,160);
  mouseFire=on('fire');let ix=mv.x+pm.x+on('right')-on('left'),iy=-mv.y-pm.y+on('up')-on('down');
  yaw+=((keys.ArrowLeft||0)-(keys.ArrowRight||0))*dt*2.4;
  const l=Math.max(1,Math.hypot(ix,iy));ix/=l;iy/=l;
@@ -1542,7 +1547,7 @@ function frame(now){
  gl.enable(gl.DEPTH_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,SMS,SMS);gl.clear(gl.DEPTH_BUFFER_BIT);
  pr=depth;gl.useProgram(pr.p);gl.uniformMatrix4fv(pr.u('VP'),false,LM);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,2);world();gl.disable(gl.POLYGON_OFFSET_FILL);
  alvoCena(W,H);gl.clearColor(...(mapas[mapa].navio?[.64,.77,.84,1]:[.03,.022,.02,1]));gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- pr=main;gl.useProgram(pr.p);const asp=W/H,aa=cam?.ads||0,fov=(menu?(asp<1?1.35:1.05):(asp<1?1.35*conf.fov/105:2*Math.atan(Math.tan(conf.fov*Math.PI/360)/asp))+.13*(P.sp||0)+.16*(P.sl||0))*(1-armaAtual().zoom*(cam?.adsm||0)*aa);if(cam)cam.adsm=(cam.adsm||0)+((on('aim')?1:0)-(cam.adsm||0))*Math.min(1,dt*14);
+ pr=main;gl.useProgram(pr.p);const asp=W/H,aa=cam?.ads||0,fov=(menu?(asp<1?1.35:1.05):(fpOn()?conf.fov*Math.PI/180:asp<1?1.35*conf.fov/105:2*Math.atan(Math.tan(conf.fov*Math.PI/360)/asp))+.13*(P.sp||0)+.16*(P.sl||0))*(1-armaAtual().zoom*(cam?.adsm||0)*aa);if(cam)cam.adsm=(cam.adsm||0)+((on('aim')?1:0)-(cam.adsm||0))*Math.min(1,dt*14);
  gl.uniformMatrix4fv(pr.u('VP'),false,VPm=mul(persp(fov,asp,.1,400),mul(RZ(roll+(mapas[mapa].navio?Math.sin(time*.7)*.018:0)),look(eye,at))));view=menu?null:{eye,at,fov,asp,roll:roll+(mapas[mapa].navio?Math.sin(time*.7)*.018:0)};gl.uniformMatrix4fv(pr.u('LM'),false,LM);gl.uniform1i(pr.u('T'),0);gl.uniform1i(pr.u('SM'),1);eyeAtual=eye;gl.uniform3fv(pr.u('eye'),eye);gl.uniform3fv(pr.u('lamp'),LAMP);gl.uniform4fv(pr.u('nev'),mapas[mapa].navio?[.5,.45,.45,.004]:[.018,.014,.016,.035]);gl.uniform1f(pr.u('furLen'),1);
  gl.uniform3f(pr.u('flash'),P.x+Math.sin(heading)*.9,P.y+1.45,P.z+Math.cos(heading)*.9);gl.uniform1f(pr.u('flashI'),flashI);
  FOVM=fov;world();desenharManchas(play?frame.ms/1000:0);for(const f of marcas)draw(f.mesh,f.m,tPlain,{spec:.15,gloss:20});
