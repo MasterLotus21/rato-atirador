@@ -1892,6 +1892,35 @@ window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?
 </style>
 
 <style>
+/* menu em blocos: escolha, JOGAR e atalhos */
+#wrap #menu:not([style*="none"]){display:grid!important}
+#wrap #menu{grid-template-columns:repeat(6,minmax(0,58px));gap:8px;justify-content:start;align-content:safe center;align-items:stretch;padding:34px 24px 34px max(6vw,56px)}
+#wrap #menu>*{grid-column:1/-1;margin:0;min-width:0}
+#wrap #menu>#moldura{grid-column:auto}
+#wrap #menu h1{font-size:clamp(34px,min(5vw,9vh),68px)}
+#wrap #menu .pers{width:100%}
+#wrap #menu .cen{margin-top:4px}
+#wrap #menu button{width:100%;margin:0;text-align:center;border-radius:10px;border:1px solid #d9a94a66;font-size:14px;padding:9px 6px;line-height:1.2}
+#wrap #menu button[data-mapa]{grid-column:span 2;padding:10px 4px;font-size:13px}
+#wrap #menu button[data-mapa].sel,#wrap #menu button[data-pers].sel{background:#6b5020e6;border-color:#ffe08a;box-shadow:inset 0 -3px 0 #ffd27a}
+#wrap #menu #go{order:1;font-size:24px;padding:13px;margin-top:6px;letter-spacing:.08em;border-radius:12px}
+#wrap #menu #onlineBt{order:2;font-size:15px}
+#wrap #menu #armasBt,#wrap #menu #vidBt,#wrap #menu #opt,#wrap #menu #musLiga,#wrap #menu #musBt,#wrap #menu #credBtn{order:3;grid-column:span 2;font-size:12px;background:#120e0bb8}
+#wrap #menu #fecharBt{order:4;grid-column:3/span 2;font-size:11px;padding:5px;background:transparent;border-color:transparent;color:#cbb894}
+#wrap #menu .by{order:5;text-align:center}
+#wrap:not(.land) #menu{justify-content:center;align-content:safe end;padding:70px 24px 34px}
+#wrap:not(.land) #menu :is(.studio,h1,p,.cen){text-align:center;justify-self:center;text-shadow:0 1px 3px #000,0 0 10px #000}
+#wrap:not(.land) #menu h1#title{text-shadow:none}
+#wrap:not(.land) #menu{background:linear-gradient(transparent 12%,#0b0503c0 32%,#0b0503f0 70%)}
+@media (max-height:700px){
+#wrap #menu{gap:5px;padding-top:22px;padding-bottom:22px}
+#wrap.land #menu h1{font-size:clamp(22px,7vh,40px);max-width:none;white-space:nowrap;margin:0}
+#wrap #menu button,#wrap #menu button[data-mapa]{padding:6px 4px;font-size:12px}
+#wrap #menu #go{font-size:18px;padding:8px;margin:0}
+#wrap #menu #fecharBt{padding:2px}
+#wrap #menu .by{display:none}}
+</style>
+<style>
 #h2{position:fixed;inset:0;z-index:2;pointer-events:none;display:none;font:700 13px system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px #000a}
 #wrap.jogando #h2{display:block}#wrap.jogando #hud,#wrap.jogando #armasHud,#wz #wzArm,#wz>div:last-child{display:none!important}
 #h2 .c{position:absolute;background:#1d2733b0;border:1px solid #fff2;border-radius:6px;padding:6px 10px}
